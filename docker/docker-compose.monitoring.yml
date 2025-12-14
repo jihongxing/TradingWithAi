@@ -1,0 +1,200 @@
+# 监控栈Docker Compose配置 / Monitoring Stack Docker Compose Configuration
+#
+# AI量化投资平台监控基础设施
+# AI Quant Investment Platform Monitoring Infrastructure
+#
+# 使用方法 / Usage:
+#   docker-compose -f docker/docker-compose.monitoring.yml up -d
+#
+# 服务列表 / Services:
+# - Prometheus: 指标收集和存储 / Metrics collection and storage
+# - Grafana: 可视化仪表盘 / Visualization dashboards
+# - Alertmanager: 告警管理 / Alert management
+# - Node Exporter: 系统指标 / System metrics
+
+version: '3.8'
+
+services:
+  # ============================================================================
+  # Prometheus - 指标收集和存储 / Metrics Collection and Storage
+  # ============================================================================
+  prometheus:
+    image: prom/prometheus:v2.47.0
+    container_name: quant-prometheus
+    restart: unless-stopped
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./prometheus/alert_rules.yml:/etc/prometheus/alert_rules.yml:ro
+      - prometheus_data:/prometheus
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+      - '--storage.tsdb.retention.time=15d'
+      - '--storage.tsdb.retention.size=10GB'
+      - '--web.console.libraries=/etc/prometheus/console_libraries'
+      - '--web.console.templates=/etc/prometheus/consoles'
+      - '--web.enable-lifecycle'
+      - '--web.enable-admin-api'
+    networks:
+      - monitoring
+      - quant-network
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:9090/-/healthy"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # ============================================================================
+  # Grafana - 可视化仪表盘 / Visualization Dashboards
+  # ============================================================================
+  grafana:
+    image: grafana/grafana:10.1.0
+    container_name: quant-grafana
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./grafana/provisioning/datasources:/etc/grafana/provisioning/datasources:ro
+      - ./grafana/provisioning/dashboards:/etc/grafana/provisioning/dashboards:ro
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana_data:/var/lib/grafana
+    environment:
+      # 管理员配置 / Admin configuration
+      - GF_SECURITY_ADMIN_USER=admin
+      - GF_SECURITY_ADMIN_PASSWORD=admin
+      # 服务器配置 / Server configuration
+      - GF_SERVER_ROOT_URL=http://localhost:3000
+      - GF_SERVER_SERVE_FROM_SUB_PATH=false
+      # 用户配置 / User configuration
+      - GF_USERS_ALLOW_SIGN_UP=false
+      - GF_USERS_ALLOW_ORG_CREATE=false
+      # 认证配置 / Auth configuration
+      - GF_AUTH_ANONYMOUS_ENABLED=false
+      # 仪表盘配置 / Dashboard configuration
+      - GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH=/var/lib/grafana/dashboards/system_overview.json
+      - GF_DASHBOARDS_MIN_REFRESH_INTERVAL=5s
+      # 日志配置 / Logging configuration
+      - GF_LOG_MODE=console
+      - GF_LOG_LEVEL=info
+    networks:
+      - monitoring
+    depends_on:
+      - prometheus
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:3000/api/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # ============================================================================
+  # Alertmanager - 告警管理 / Alert Management
+  # ============================================================================
+  alertmanager:
+    image: prom/alertmanager:v0.26.0
+    container_name: quant-alertmanager
+    restart: unless-stopped
+    ports:
+      - "9093:9093"
+    volumes:
+      - ./alertmanager/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
+      - alertmanager_data:/alertmanager
+    command:
+      - '--config.file=/etc/alertmanager/alertmanager.yml'
+      - '--storage.path=/alertmanager'
+      - '--web.external-url=http://localhost:9093'
+      - '--cluster.listen-address='
+    networks:
+      - monitoring
+      - quant-network
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:9093/-/healthy"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # ============================================================================
+  # Node Exporter - 系统指标 / System Metrics
+  # ============================================================================
+  node-exporter:
+    image: prom/node-exporter:v1.6.1
+    container_name: quant-node-exporter
+    restart: unless-stopped
+    ports:
+      - "9100:9100"
+    volumes:
+      - /proc:/host/proc:ro
+      - /sys:/host/sys:ro
+      - /:/rootfs:ro
+    command:
+      - '--path.procfs=/host/proc'
+      - '--path.sysfs=/host/sys'
+      - '--path.rootfs=/rootfs'
+      - '--collector.filesystem.mount-points-exclude=^/(sys|proc|dev|host|etc)($$|/)'
+    networks:
+      - monitoring
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:9100/metrics"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # ============================================================================
+  # Redis Exporter - Redis指标 / Redis Metrics (可选 / Optional)
+  # ============================================================================
+  redis-exporter:
+    image: oliver006/redis_exporter:v1.54.0
+    container_name: quant-redis-exporter
+    restart: unless-stopped
+    ports:
+      - "9121:9121"
+    environment:
+      - REDIS_ADDR=redis://redis:6379
+    networks:
+      - monitoring
+      - quant-network
+    profiles:
+      - full
+
+  # ============================================================================
+  # Postgres Exporter - PostgreSQL指标 / PostgreSQL Metrics (可选 / Optional)
+  # ============================================================================
+  postgres-exporter:
+    image: prometheuscommunity/postgres-exporter:v0.14.0
+    container_name: quant-postgres-exporter
+    restart: unless-stopped
+    ports:
+      - "9187:9187"
+    environment:
+      - DATA_SOURCE_NAME=postgresql://postgres:postgres@postgres:5432/quant?sslmode=disable
+    networks:
+      - monitoring
+      - quant-network
+    profiles:
+      - full
+
+# ============================================================================
+# 网络配置 / Network Configuration
+# ============================================================================
+networks:
+  monitoring:
+    driver: bridge
+    name: quant-monitoring
+  quant-network:
+    external: true
+    name: quant-network
+
+# ============================================================================
+# 数据卷配置 / Volume Configuration
+# ============================================================================
+volumes:
+  prometheus_data:
+    driver: local
+    name: quant-prometheus-data
+  grafana_data:
+    driver: local
+    name: quant-grafana-data
+  alertmanager_data:
+    driver: local
+    name: quant-alertmanager-data

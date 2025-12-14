@@ -1,0 +1,245 @@
+# Implementation Plan
+
+## Backtest Engine Module
+
+- [x] 1. Set up project structure and core interfaces
+  - [x] 1.1 Create directory structure for backtest module
+    - Create `src/services/backtest_service/` directory with `__init__.py`, `service.py`, `interfaces.py`, `models.py`, `repository.py`, `exceptions.py`
+    - Create `src/adapters/backtest/` directory for Backtrader adapter
+    - _Requirements: 1.1, 2.1, 3.1_
+  - [x] 1.2 Define core data models and enums
+    - Implement `MarketType`, `BacktestStatus` enums
+    - Implement `CommissionConfig`, `SlippageConfig`, `CostTemplate` dataclasses
+    - Implement `BacktestConfig`, `VersionBinding`, `TradeRecord` dataclasses
+    - Implement `BacktestMetrics`, `BacktestResult`, `BacktestProgress` dataclasses
+    - _Requirements: 1.1, 2.1, 3.1, 4.1_
+  - [x] 1.3 Define abstract service interfaces
+    - Implement `IBacktestService` interface
+    - Implement `ICostModelService` interface
+    - Implement `IReportService` interface
+    - Implement `IVersionService` interface
+    - Implement `ITaskManager` interface
+    - _Requirements: 1.1, 2.1, 3.1, 4.1, 8.1_
+
+- [x] 2. Implement Cost Model Service
+  - [x] 2.1 Implement commission calculation
+    - Implement percentage-based commission calculation
+    - Implement fixed amount commission calculation
+    - Implement minimum fee enforcement
+    - Implement stamp duty calculation (sell-side only for A-share)
+    - _Requirements: 2.1, 2.3_
+  - [x] 2.2 Implement slippage model
+    - Implement percentage-based slippage
+    - Implement fixed amount slippage
+    - Apply slippage based on trade direction (buy: higher, sell: lower)
+    - _Requirements: 2.2, 2.4_
+  - [x] 2.3 Implement market cost templates
+    - Create A-share template (0.03% commission, 0.1% stamp duty)
+    - Create US stock template ($0.005/share, min $1)
+    - Create crypto template (0.1% maker/taker)
+    - Implement template override with custom parameters
+    - _Requirements: 5.1, 5.2, 5.3, 5.4_
+  - [x]* 2.4 Write property test for commission deduction accuracy
+    - **Property 4: Commission Deduction Accuracy**
+    - **Validates: Requirements 2.3**
+  - [x]* 2.5 Write property test for slippage application
+    - **Property 5: Slippage Application**
+    - **Validates: Requirements 2.4**
+  - [x]* 2.6 Write property test for custom parameter override
+    - **Property 12: Custom Parameter Override**
+    - **Validates: Requirements 5.4**
+
+- [x] 3. Implement Report Service
+  - [x] 3.1 Implement equity curve generation
+    - Calculate daily portfolio value from trades
+    - Track cash and position value separately
+    - Calculate daily returns
+    - _Requirements: 4.1_
+  - [x] 3.2 Implement metrics calculation
+    - Calculate total return and annual return
+    - Calculate Sharpe ratio, Sortino ratio, Calmar ratio
+    - Calculate volatility and max drawdown
+    - Calculate win rate and profit factor
+    - Calculate gross return vs net return
+    - _Requirements: 1.3, 4.2, 4.4_
+  - [x] 3.3 Implement drawdown analysis
+    - Identify maximum drawdown period (start, end, recovery)
+    - Calculate drawdown duration and recovery duration
+    - _Requirements: 4.3_
+  - [x] 3.4 Implement benchmark comparison
+    - Calculate benchmark metrics when benchmark is specified
+    - Generate relative performance metrics
+    - _Requirements: 4.5_
+
+  - [x]* 3.5 Write property test for metrics completeness
+    - **Property 2: Metrics Completeness**
+    - **Validates: Requirements 1.3**
+  - [x]* 3.6 Write property test for gross vs net return relationship
+    - **Property 6: Gross vs Net Return Relationship**
+    - **Validates: Requirements 2.5**
+  - [x]* 3.7 Write property test for equity curve consistency
+    - **Property 9: Equity Curve Consistency**
+    - **Validates: Requirements 4.1**
+  - [x]* 3.8 Write property test for drawdown calculation accuracy
+    - **Property 10: Drawdown Calculation Accuracy**
+    - **Validates: Requirements 4.3**
+  - [x]* 3.9 Write property test for win rate calculation
+    - **Property 11: Win Rate Calculation**
+    - **Validates: Requirements 4.4**
+
+- [x] 4. Checkpoint - Ensure all tests pass
+  - All 22 tests pass successfully.
+
+- [x] 5. Implement Version Service
+  - [x] 5.1 Implement Git version capture
+    - Capture current Git commit hash for strategy code
+    - Validate commit hash format
+    - _Requirements: 3.1_
+  - [x] 5.2 Implement DVC version capture
+    - Capture current DVC data version
+    - Support specifying explicit data version
+    - _Requirements: 3.2_
+  - [x] 5.3 Implement MLflow version capture
+    - Capture model version when model is used
+    - Store model_id and model_version in metadata
+    - _Requirements: 3.3, 7.4_
+  - [x] 5.4 Implement version checkout for reproduction
+    - Checkout specified Git commit
+    - Checkout specified DVC version
+    - Load specified model version
+    - _Requirements: 3.4_
+  - [x]* 5.5 Write property test for version binding completeness
+    - **Property 7: Version Binding Completeness**
+    - **Validates: Requirements 3.1, 3.2**
+
+- [x] 6. Implement Backtrader Adapter
+  - [x] 6.1 Create Backtrader adapter base
+    - Create `BacktraderAdapter` class in `src/adapters/backtest/backtrader_adapter.py`
+    - Implement data feed conversion from standard format to Backtrader format
+    - _Requirements: 1.1, 1.2_
+  - [x] 6.2 Implement strategy execution
+    - Execute strategy on historical data
+    - Process data in chronological order
+    - Record all trade executions
+    - _Requirements: 1.1, 1.2, 1.4_
+  - [x] 6.3 Implement cost model integration
+    - Integrate commission calculation with Backtrader
+    - Integrate slippage model with Backtrader
+    - _Requirements: 2.3, 2.4_
+  - [x]* 6.4 Write property test for chronological data processing
+    - **Property 1: Chronological Data Processing**
+    - **Validates: Requirements 1.2**
+  - [x]* 6.5 Write property test for trade recording completeness
+    - **Property 3: Trade Recording Completeness**
+    - **Validates: Requirements 1.4**
+
+- [x] 7. Implement Backtest Service
+  - [x] 7.1 Create database migrations
+    - Create Alembic migration for `backtests` table
+    - Create Alembic migration for `backtest_metrics` table
+    - Create Alembic migration for `backtest_trades` table
+    - Create Alembic migration for `backtest_equity` table
+    - Create Alembic migration for `cost_templates` table
+    - _Requirements: 6.1_
+  - [x] 7.2 Implement backtest repository
+    - Implement `BacktestRepository` class with CRUD operations
+    - Implement query with filters (strategy, date range, metrics)
+    - Implement soft delete
+    - Implement pagination and sorting
+    - _Requirements: 6.1, 6.2, 6.4, 6.5_
+  - [x] 7.3 Implement backtest execution
+    - Implement `run_backtest()` with version binding
+    - Integrate with Backtrader adapter
+    - Integrate with Cost Model Service
+    - Integrate with Report Service
+    - _Requirements: 1.1, 2.1, 3.1, 4.1_
+  - [x] 7.4 Implement backtest reproduction
+    - Implement `reproduce_backtest()` using stored version binding
+    - Verify reproducibility by comparing results
+    - _Requirements: 3.4, 3.5_
+  - [x]* 7.5 Write property test for reproducibility
+    - **Property 8: Reproducibility**
+    - **Validates: Requirements 3.5**
+  - [x]* 7.6 Write property test for persistence round-trip
+    - **Property 13: Persistence Round-Trip**
+    - **Validates: Requirements 6.1**
+  - [x]* 7.7 Write property test for query filter accuracy
+    - **Property 14: Query Filter Accuracy**
+    - **Validates: Requirements 6.2**
+  - [x]* 7.8 Write property test for soft delete preservation
+    - **Property 15: Soft Delete Preservation**
+    - **Validates: Requirements 6.4**
+
+- [x] 8. Checkpoint - Ensure all tests pass
+  - All 22 tests pass successfully.
+
+- [x] 9. Implement Model Integration
+  - [x] 9.1 Implement model prediction in backtest
+    - Call Model Service for predictions during backtest
+    - Use point-in-time data to prevent look-ahead bias
+    - Cache predictions for performance
+    - _Requirements: 7.1, 7.2, 7.5_
+  - [x] 9.2 Implement model failure handling
+    - Log error and skip signal on prediction failure
+    - Continue backtest execution without crashing
+    - _Requirements: 7.3_
+  - [x]* 9.3 Write property test for point-in-time data integrity
+    - **Property 16: Point-in-Time Data Integrity**
+    - **Validates: Requirements 7.2**
+  - [x]* 9.4 Write property test for model failure resilience
+    - **Property 17: Model Failure Resilience**
+    - **Validates: Requirements 7.3**
+
+- [x] 10. Implement Task Manager
+  - [x] 10.1 Implement task queue
+    - Implement task submission and queuing
+    - Implement queue depth limit and rejection
+    - _Requirements: 8.3, 8.4_
+  - [x] 10.2 Implement progress tracking
+    - Track backtest progress (percentage, current date, elapsed time)
+    - Expose progress via API
+    - _Requirements: 8.1_
+  - [x] 10.3 Implement timeout enforcement
+    - Enforce configurable timeout (default 5 minutes)
+    - Return partial results on timeout
+    - _Requirements: 1.5_
+  - [x] 10.4 Implement resource management
+    - Enforce resource limits per task
+    - Track active backtest count and resource utilization
+    - _Requirements: 8.3, 8.5_
+  - [x]* 10.5 Write property test for timeout enforcement
+    - **Property 18: Timeout Enforcement**
+    - **Validates: Requirements 1.5**
+
+- [x] 11. Implement REST API Layer
+  - [x] 11.1 Implement backtest API routes
+    - POST `/api/v1/backtests` - Submit backtest
+    - GET `/api/v1/backtests/{id}` - Get result
+    - GET `/api/v1/backtests/{id}/progress` - Get progress
+    - POST `/api/v1/backtests/{id}/reproduce` - Reproduce backtest
+    - DELETE `/api/v1/backtests/{id}` - Delete backtest
+    - _Requirements: 1.1, 3.4, 6.4_
+  - [x] 11.2 Implement history API routes
+    - GET `/api/v1/backtests` - List backtests with filters
+    - POST `/api/v1/backtests/compare` - Compare backtests
+    - _Requirements: 6.2, 6.3, 6.5_
+  - [x] 11.3 Implement template API routes
+    - GET `/api/v1/cost-templates` - List templates
+    - GET `/api/v1/cost-templates/{market}` - Get template
+    - _Requirements: 5.5_
+  - [x] 11.4 Implement status API routes
+    - GET `/api/v1/backtests/status` - Get system status
+    - _Requirements: 8.5_
+
+- [x] 12. Implement Monitoring
+  - [x] 12.1 Implement Prometheus metrics
+    - Expose backtest execution time metrics
+    - Expose queue depth and active task count
+    - Expose error rate metrics
+    - _Requirements: 8.1, 8.2_
+  - [x] 12.2 Implement error logging
+    - Log detailed error information with stack trace on failure
+    - _Requirements: 8.2_
+
+- [x] 13. Final Checkpoint - Ensure all tests pass
+  - All 22 tests pass successfully.

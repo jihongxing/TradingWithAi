@@ -1,0 +1,142 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "quant-platform"
+version = "0.1.0"
+description = "AI量化投资决策平台 / AI Quantitative Investment Decision Platform"
+readme = "README.md"
+license = {text = "MIT"}
+requires-python = ">=3.10"
+authors = [
+    {name = "Quant Team", email = "team@example.com"}
+]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+]
+dependencies = [
+    # Web Framework / Web框架
+    "fastapi>=0.104.0",
+    "uvicorn[standard]>=0.24.0",
+    "pydantic>=2.5.0",
+    "pydantic-settings>=2.1.0",
+    # Database / 数据库
+    "sqlalchemy>=2.0.0",
+    "asyncpg>=0.29.0",
+    "alembic>=1.12.0",
+    # Cache / 缓存
+    "redis>=5.0.0",
+    # Data Processing / 数据处理
+    "pandas>=2.1.0",
+    "numpy>=1.26.0",
+    # HTTP Client / HTTP客户端
+    "httpx>=0.25.0",
+    # Utilities / 工具
+    "python-dotenv>=1.0.0",
+    "structlog>=23.2.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    # Testing / 测试
+    "pytest>=7.4.0",
+    "pytest-asyncio>=0.21.0",
+    "pytest-cov>=4.1.0",
+    "hypothesis>=6.92.0",
+    # Code Quality / 代码质量
+    "ruff>=0.1.0",
+    "mypy>=1.7.0",
+    # Type Stubs / 类型存根
+    "types-redis>=4.6.0",
+]
+ml = [
+    # MLflow / 模型管理
+    "mlflow>=2.9.0",
+]
+backtest = [
+    # Backtrader / 回测
+    "backtrader>=1.9.78",
+]
+
+[project.urls]
+Homepage = "https://github.com/example/quant-platform"
+Documentation = "https://github.com/example/quant-platform#readme"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["src*"]
+
+# =============================================================================
+# pytest配置 / pytest Configuration
+# =============================================================================
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+python_classes = ["Test*"]
+python_functions = ["test_*"]
+asyncio_mode = "auto"
+addopts = [
+    "-v",
+    "--tb=short",
+    "--strict-markers",
+]
+markers = [
+    "unit: Unit tests / 单元测试",
+    "integration: Integration tests / 集成测试",
+    "property: Property-based tests / 属性测试",
+]
+
+# =============================================================================
+# coverage配置 / Coverage Configuration
+# =============================================================================
+[tool.coverage.run]
+source = ["src"]
+branch = true
+omit = [
+    "*/tests/*",
+    "*/__init__.py",
+]
+
+[tool.coverage.report]
+exclude_lines = [
+    "pragma: no cover",
+    "def __repr__",
+    "raise NotImplementedError",
+    "if TYPE_CHECKING:",
+]
+show_missing = true
+fail_under = 70
+
+# =============================================================================
+# hypothesis配置 / Hypothesis Configuration
+# =============================================================================
+[tool.hypothesis]
+deadline = 500
+max_examples = 100
+verbosity = "normal"
+
+# =============================================================================
+# ruff配置 / Ruff Configuration
+# =============================================================================
+[tool.ruff]
+target-version = "py310"
+line-length = 100
+select = ["E", "F", "W", "I", "N", "UP", "B", "C4"]
+ignore = ["E501"]
+
+[tool.ruff.isort]
+known-first-party = ["src"]
+
+# =============================================================================
+# mypy配置 / Mypy Configuration
+# =============================================================================
+[tool.mypy]
+python_version = "3.10"
+warn_return_any = true
+warn_unused_configs = true
+ignore_missing_imports = true

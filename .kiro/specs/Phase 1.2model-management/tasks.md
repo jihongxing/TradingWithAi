@@ -1,0 +1,242 @@
+# Implementation Plan
+
+## Model Management & Serving Module
+
+- [x] 1. Set up project structure and core interfaces
+  - [x] 1.1 Create directory structure for model management module
+    - Create `src/services/model_service/` directory with `__init__.py`, `service.py`, `interfaces.py`, `models.py`, `repository.py`, `exceptions.py`
+    - Create `src/adapters/models/` directory for model adapters
+    - _Requirements: 1.1, 2.1, 3.1_
+  - [x] 1.2 Define core data models and enums
+    - Implement `ModelStage`, `QuantizationPrecision` enums
+    - Implement `ModelMetadata`, `ExperimentRun`, `RegisteredModel`, `ModelPrediction` dataclasses
+    - Implement `BatchPredictionResult`, `BenchmarkResult`, `QuantizationResult` dataclasses
+    - _Requirements: 1.1, 2.1, 2.3_
+  - [x] 1.3 Define abstract service interfaces
+    - Implement `IExperimentService` interface
+    - Implement `IModelRegistryService` interface
+    - Implement `IInferenceService` interface
+    - Implement `IOptimizationService` interface
+    - Implement `ISerializationService` interface
+    - _Requirements: 1.1, 2.1, 3.1, 4.1, 8.1_
+
+- [x] 2. Implement Serialization Service
+  - [x] 2.1 Implement core serialization logic
+    - Implement `serialize()` method for DataFrame, ndarray, and Dict types
+    - Implement `deserialize()` method with type reconstruction
+    - Implement ISO 8601 timestamp serialization with timezone
+    - Implement schema validation with descriptive error messages
+    - _Requirements: 8.1, 8.2, 8.4, 8.5_
+  - [x]* 2.2 Write property test for serialization round-trip
+    - **Property 19: Serialization Round-Trip Consistency**
+    - **Validates: Requirements 8.1, 8.2, 8.3**
+  - [x]* 2.3 Write property test for timestamp serialization format
+    - **Property 20: Timestamp Serialization Format**
+    - **Validates: Requirements 8.4**
+
+- [x] 3. Implement Experiment Service with MLflow integration
+  - [x] 3.1 Implement MLflow adapter
+    - Create `MLflowAdapter` class in `src/adapters/models/mlflow_adapter.py`
+    - Implement connection management and configuration
+    - _Requirements: 1.1, 1.2_
+  - [x] 3.2 Implement experiment tracking functionality
+    - Implement `create_run()` with unique run ID generation
+    - Implement `log_metrics()` with configurable intervals
+    - Implement `log_params()` for hyperparameter storage
+    - Implement `log_artifact()` for model artifact storage
+    - _Requirements: 1.1, 1.2, 1.3, 1.4_
+  - [x] 3.3 Implement experiment query functionality
+    - Implement `list_runs()` with filtering and sorting by timestamp
+    - _Requirements: 1.5_
+  - [x]* 3.4 Write property test for unique run ID generation
+    - **Property 1: Unique Run ID Generation**
+    - **Validates: Requirements 1.1**
+  - [x]* 3.5 Write property test for hyperparameter storage round-trip
+    - **Property 2: Hyperparameter Storage Round-Trip**
+    - **Validates: Requirements 1.3**
+  - [x]* 3.6 Write property test for experiment history ordering
+    - **Property 3: Experiment History Ordering**
+    - **Validates: Requirements 1.5**
+
+- [x] 4. Checkpoint - Ensure all tests pass
+  - All 74 tests pass
+
+- [x] 5. Implement Model Registry Service
+  - [ ] 5.1 Create database migrations for model tables
+    - Create Alembic migration for `models` table
+    - Create Alembic migration for `model_versions` table
+    - Create Alembic migration for `model_deployments` table
+    - _Requirements: 2.1, 2.2_
+  - [x] 5.2 Implement model repository
+    - Implement `ModelRepository` class with CRUD operations
+    - Implement `ModelVersionRepository` class
+    - _Requirements: 2.1, 2.3, 2.5_
+  - [x] 5.3 Implement model registration functionality
+    - Implement `register_model()` with version assignment and metadata validation
+    - Validate required metadata (data_version, code_version) is present
+    - _Requirements: 2.1, 2.4_
+  - [x] 5.4 Implement stage transition functionality
+    - Implement `transition_stage()` with valid sequence enforcement (None → Staging → Production)
+    - Implement archive existing model when promoting new version
+    - _Requirements: 2.2_
+  - [x] 5.5 Implement model query and archive functionality
+    - Implement `get_model_version()` with metadata retrieval
+    - Implement `archive_model()` preserving all artifacts and metadata
+    - _Requirements: 2.3, 2.5_
+  - [x]* 5.6 Write property test for model version uniqueness
+    - **Property 4: Model Version Uniqueness**
+    - **Validates: Requirements 2.1**
+  - [x]* 5.7 Write property test for stage transition validity
+    - **Property 5: Stage Transition Validity**
+    - **Validates: Requirements 2.2**
+  - [x]* 5.8 Write property test for required metadata validation
+    - **Property 6: Required Metadata Validation**
+    - **Validates: Requirements 2.4**
+  - [x]* 5.9 Write property test for archive preservation
+    - **Property 7: Archive Preservation**
+    - **Validates: Requirements 2.5**
+
+- [x] 6. Checkpoint - Ensure all tests pass
+  - All 74 tests pass
+
+- [x] 7. Implement Inference Service
+  - [x] 7.1 Implement model loading and runtime management
+    - Implement model loader for ONNX Runtime
+    - Implement model loader for Triton (research environment)
+    - Implement model caching in memory
+    - _Requirements: 3.1, 3.4_
+  - [x] 7.2 Implement prediction functionality
+    - Implement `predict()` with input schema validation
+    - Implement latency tracking and metrics recording
+    - Return clear error messages for invalid requests
+    - _Requirements: 3.2, 3.3, 5.2_
+  - [x] 7.3 Implement batch prediction functionality
+    - Implement `batch_predict()` with configurable batch size
+    - Implement partial failure handling (return successful predictions with error details)
+    - Implement batch size limit enforcement
+    - _Requirements: 7.1, 7.2, 7.3, 7.4_
+  - [x] 7.4 Implement async batch processing
+    - Implement `submit_async_batch()` returning job ID
+    - Implement `get_job_status()` for status polling
+    - _Requirements: 7.5_
+  - [x]* 7.5 Write property test for input validation error messages
+    - **Property 9: Input Validation Error Messages**
+    - **Validates: Requirements 3.2**
+  - [x]* 7.6 Write property test for latency metrics recording
+    - **Property 13: Latency Metrics Recording**
+    - **Validates: Requirements 5.2**
+  - [x]* 7.7 Write property test for batch size limit enforcement
+    - **Property 17: Batch Size Limit Enforcement**
+    - **Validates: Requirements 7.3**
+  - [x]* 7.8 Write property test for partial batch failure handling
+    - **Property 18: Partial Batch Failure Handling**
+    - **Validates: Requirements 7.2**
+
+- [x] 8. Implement Prediction Cache
+  - [x] 8.1 Implement Redis cache adapter
+    - Create `RedisCacheAdapter` class
+    - Implement cache key generation based on model ID, version, and input hash
+    - Implement configurable TTL (1 second for trading, 1 hour for research)
+    - _Requirements: 6.1, 6.2_
+  - [x] 8.2 Implement cache operations
+    - Implement cache get/set with TTL
+    - Implement cache invalidation on model version change
+    - Implement LRU eviction when storage exceeds limit
+    - Implement cache hit rate metric recording
+    - _Requirements: 6.3, 6.4, 6.5_
+  - [x]* 8.3 Write property test for cache hit performance
+    - **Property 14: Cache Hit Performance**
+    - **Validates: Requirements 6.1**
+  - [x]* 8.4 Write property test for cache TTL expiration
+    - **Property 15: Cache TTL Expiration**
+    - **Validates: Requirements 6.2**
+  - [x]* 8.5 Write property test for cache invalidation on version change
+    - **Property 16: Cache Invalidation on Version Change**
+    - **Validates: Requirements 6.4**
+
+- [x] 9. Checkpoint - Ensure all tests pass
+  - All 74 tests pass
+
+- [x] 10. Implement Model Optimization Service
+  - [x] 10.1 Implement ONNX export functionality
+    - Implement `export_onnx()` with configurable optimization level
+    - Validate exported ONNX model can be loaded by ONNX Runtime
+    - _Requirements: 4.1_
+  - [x] 10.2 Implement quantization functionality
+    - Implement `quantize()` for FP16 and INT8 precision
+    - Calculate and report accuracy impact
+    - Warn user if accuracy degradation exceeds threshold (default 1%)
+    - _Requirements: 4.2, 4.5_
+  - [x] 10.3 Implement benchmarking functionality
+    - Implement `benchmark()` measuring latency before and after optimization
+    - Record P50, P95, P99 latency and throughput metrics
+    - _Requirements: 4.3_
+  - [x] 10.4 Implement optimized model registration
+    - Register optimized model as new version linked to original
+    - Store optimization metadata (precision, size reduction, latency improvement)
+    - _Requirements: 4.4_
+  - [x]* 10.5 Write property test for ONNX export validity
+    - **Property 10: ONNX Export Validity**
+    - **Validates: Requirements 4.1**
+  - [x]* 10.6 Write property test for optimization version linking
+    - **Property 11: Optimization Version Linking**
+    - **Validates: Requirements 4.4**
+  - [x]* 10.7 Write property test for accuracy degradation warning
+    - **Property 12: Accuracy Degradation Warning**
+    - **Validates: Requirements 4.5**
+
+- [x] 11. Implement Model Deployment Service
+  - [x] 11.1 Implement deployment management
+    - Create `model_deployments` table migration
+    - Implement deployment creation with unique endpoint URL
+    - Implement deployment status tracking
+    - _Requirements: 3.1, 3.5_
+  - [x] 11.2 Implement health check endpoint
+    - Implement `/health` endpoint returning service status
+    - Log startup time and model loading duration on restart
+    - _Requirements: 5.1, 5.5_
+  - [x] 11.3 Implement API documentation generation
+    - Generate OpenAPI documentation with input/output schemas
+    - _Requirements: 3.5_
+  - [x]* 11.4 Write property test for endpoint URL uniqueness
+    - **Property 8: Endpoint URL Uniqueness**
+    - **Validates: Requirements 3.1**
+
+- [x] 12. Implement Monitoring and Alerting
+  - [x] 12.1 Implement Prometheus metrics
+    - Expose prediction latency metrics (P50, P95, P99)
+    - Expose error counter metrics
+    - Expose cache hit rate metrics
+    - _Requirements: 5.2, 5.3, 6.3_
+  - [x] 12.2 Implement alerting rules
+    - Configure alert for latency exceeding threshold (P99 > 100ms research, > 50ms trading)
+    - Configure alert for error rate exceeding threshold
+    - _Requirements: 5.4_
+
+- [x] 13. Implement REST API Layer
+  - [x] 13.1 Implement experiment API routes
+    - POST `/api/v1/experiments/{name}/runs` - Create run
+    - GET `/api/v1/experiments/{name}/runs` - List runs
+    - POST `/api/v1/runs/{run_id}/metrics` - Log metrics
+    - POST `/api/v1/runs/{run_id}/params` - Log params
+    - _Requirements: 1.1, 1.2, 1.3, 1.5_
+  - [x] 13.2 Implement model registry API routes
+    - POST `/api/v1/models` - Register model
+    - GET `/api/v1/models` - List models
+    - GET `/api/v1/models/{name}/versions/{version}` - Get version
+    - POST `/api/v1/models/{name}/versions/{version}/stage` - Transition stage
+    - _Requirements: 2.1, 2.2, 2.3_
+  - [x] 13.3 Implement inference API routes
+    - POST `/api/v1/models/{model_id}/predict` - Single prediction
+    - POST `/api/v1/models/{model_id}/batch-predict` - Batch prediction
+    - POST `/api/v1/models/{model_id}/async-predict` - Async batch
+    - GET `/api/v1/jobs/{job_id}` - Get job status
+    - _Requirements: 3.1, 7.1, 7.5_
+  - [x] 13.4 Implement optimization API routes
+    - POST `/api/v1/models/{model_id}/export-onnx` - Export ONNX
+    - POST `/api/v1/models/{model_id}/quantize` - Quantize
+    - POST `/api/v1/models/{model_id}/benchmark` - Benchmark
+    - _Requirements: 4.1, 4.2, 4.3_
+
+- [x] 14. Final Checkpoint - Ensure all tests pass
+  - All 74 tests pass

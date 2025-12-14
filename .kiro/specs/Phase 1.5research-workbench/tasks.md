@@ -1,0 +1,304 @@
+# Implementation Plan
+
+- [x] 1. Set up project structure and core interfaces
+  - [x] 1.1 Create Streamlit application directory structure
+    - Create `src/ui/streamlit/` directory with subdirectories: `pages/`, `components/`, `api/`, `state/`, `utils/`
+    - Create `__init__.py` files for all packages
+    - Create main application entry point `app.py`
+    - _Requirements: 7.1_
+  - [x] 1.2 Define core data models and interfaces
+    - Create `src/ui/streamlit/models.py` with Pydantic models: StrategyConfig, BacktestConfig, BacktestResult, Trade, PerformanceMetrics, ValidationResult, Experiment, DataStatistics
+    - Define type aliases and enums for status values
+    - _Requirements: 2.3, 4.2_
+  - [x]* 1.3 Write property test for data models serialization
+    - **Property: Data model round trip serialization**
+    - Test that all Pydantic models can be serialized to JSON and deserialized back to identical objects
+    - _Requirements: 2.4_
+
+- [x] 2. Implement State Management Layer
+  - [x] 2.1 Create Session State Manager
+    - Implement `src/ui/streamlit/state/session_manager.py` with AppState dataclass
+    - Implement get_state(), update_state(), clear_state(), persist_to_session() methods
+    - Handle Streamlit session_state integration
+    - _Requirements: 7.2_
+  - [x]* 2.2 Write property test for session state preservation
+    - **Property 15: Session State Preservation**
+    - **Validates: Requirements 7.2**
+    - Test that state values remain unchanged after simulated page navigation
+
+- [x] 3. Implement API Client Layer
+  - [x] 3.1 Create Base API Client
+    - Implement `src/ui/streamlit/api/base_client.py` with BaseAPIClient class
+    - Implement request method with JWT authentication header injection
+    - Implement timeout handling (10 second default)
+    - Implement error response handling and user-friendly message conversion
+    - _Requirements: 8.1, 8.2, 8.3, 8.4, 8.5_
+  - [x]* 3.2 Write property test for API request authentication
+    - **Property 16: API Request Authentication**
+    - **Validates: Requirements 8.1**
+    - Test that all requests include Authorization header with Bearer token
+  - [x]* 3.3 Write property test for error message transformation
+    - **Property 2: Error Message Transformation**
+    - **Validates: Requirements 1.5, 8.4**
+    - Test that API errors are converted to user-friendly messages
+  - [x] 3.4 Create Data API Client
+    - Implement `src/ui/streamlit/api/data_client.py` with DataAPIClient class
+    - Implement get_ohlcv(), get_symbols(), get_data_versions() methods
+    - _Requirements: 1.1, 1.4_
+  - [x] 3.5 Create Backtest API Client
+    - Implement `src/ui/streamlit/api/backtest_client.py` with BacktestAPIClient class
+    - Implement submit_backtest(), get_backtest_status(), get_backtest_result(), cancel_backtest(), get_backtest_history() methods
+    - _Requirements: 3.1, 3.3, 3.5, 6.2_
+  - [x] 3.6 Create Model API Client
+    - Implement `src/ui/streamlit/api/model_client.py` with ModelAPIClient class
+    - Implement get_experiments(), get_experiment_detail(), compare_experiments() methods
+    - _Requirements: 5.1, 5.3_
+
+- [x] 4. Checkpoint - Make sure all tests are passing
+  - Ensure all tests pass, ask the user if questions arise.
+
+- [x] 5. Implement Utility Components
+  - [x] 5.1 Create Metrics Calculator
+    - Implement `src/ui/streamlit/utils/metrics.py` with MetricsCalculator class
+    - Implement calculate_annual_return(), calculate_sharpe_ratio(), calculate_max_drawdown(), calculate_win_rate(), calculate_all_metrics() methods
+    - _Requirements: 4.2_
+  - [x]* 5.2 Write property test for performance metrics calculation
+    - **Property 8: Performance Metrics Calculation**
+    - **Validates: Requirements 4.2**
+    - Test that metrics are calculated correctly for any valid trade list
+  - [x] 5.3 Create Chart Generator
+    - Implement `src/ui/streamlit/utils/charts.py` with ChartGenerator class
+    - Implement create_candlestick_chart(), create_equity_curve(), create_drawdown_chart() using Plotly
+    - _Requirements: 1.2, 4.1_
+  - [x]* 5.4 Write property test for equity curve chart generation
+    - **Property 7: Equity Curve Chart Generation**
+    - **Validates: Requirements 4.1**
+    - Test that chart contains required traces for any valid backtest result
+  - [x] 5.5 Create Code Validator
+    - Implement `src/ui/streamlit/utils/validator.py` with CodeValidator class
+    - Implement validate_syntax() using Python ast module
+    - Implement validate_strategy_structure() to check required function signatures
+    - _Requirements: 2.6_
+  - [x]* 5.6 Write property test for syntax validation detection
+    - **Property 5: Syntax Validation Detection**
+    - **Validates: Requirements 2.6**
+    - Test that syntax errors are detected with line numbers
+  - [x] 5.7 Create Data Statistics Calculator
+    - Implement `src/ui/streamlit/utils/statistics.py` with functions to calculate record count, time span, missing ratio
+    - _Requirements: 1.3_
+  - [x]* 5.8 Write property test for data statistics accuracy
+    - **Property 1: Data Statistics Accuracy**
+    - **Validates: Requirements 1.3**
+    - Test that statistics match actual DataFrame properties
+  - [x] 5.9 Create Error Handler
+    - Implement `src/ui/streamlit/utils/error_handler.py` with ErrorHandler class
+    - Implement handle_api_error(), handle_validation_error() methods
+    - Define user-friendly error message mappings
+    - _Requirements: 1.5, 3.4, 5.5_
+  - [x]* 5.10 Write property test for backtest error display completeness
+    - **Property 6: Backtest Error Display Completeness**
+    - **Validates: Requirements 3.4**
+    - Test that error display includes reason and stack trace
+
+- [x] 6. Checkpoint - Make sure all tests are passing
+  - Ensure all tests pass, ask the user if questions arise.
+
+- [x] 7. Implement Report Generator
+  - [x] 7.1 Create Report Generator
+    - Implement `src/ui/streamlit/utils/reports.py` with ReportGenerator class
+    - Implement generate_html_report() with metrics and chart sections
+    - Implement generate_pdf_report() using weasyprint or similar
+    - _Requirements: 4.5_
+  - [x]* 7.2 Write property test for report generation validity
+    - **Property 10: Report Generation Validity**
+    - **Validates: Requirements 4.5**
+    - Test that generated HTML contains required sections
+
+- [x] 8. Implement Pagination Utility
+  - [x] 8.1 Create Pagination Helper
+    - Implement `src/ui/streamlit/utils/pagination.py` with paginate_list() function
+    - Support configurable page size and page number
+    - _Requirements: 4.3_
+  - [x]* 8.2 Write property test for trade table pagination
+    - **Property 9: Trade Table Pagination**
+    - **Validates: Requirements 4.3**
+    - Test that pagination correctly splits and reconstructs trade lists
+
+- [x] 9. Implement Data Browser Page
+  - [x] 9.1 Create Data Browser Page Component
+    - Implement `src/ui/streamlit/pages/data_browser.py` with DataBrowserPage class
+    - Implement render() method as main entry point
+    - Implement render_symbol_selector() with st.selectbox
+    - Implement render_date_range_picker() with st.date_input
+    - _Requirements: 1.1_
+  - [x] 9.2 Implement Data Table and Chart Rendering
+    - Implement render_data_table() using st.dataframe
+    - Implement render_candlestick_chart() using ChartGenerator
+    - Implement render_data_statistics() using DataStatistics model
+    - _Requirements: 1.2, 1.3_
+  - [x] 9.3 Implement Data Version Selector
+    - Add data version dropdown using get_data_versions() API
+    - Handle version switching and data reload
+    - _Requirements: 1.4_
+
+- [x] 10. Implement Strategy Editor Page
+  - [x] 10.1 Create Strategy Editor Page Component
+    - Implement `src/ui/streamlit/pages/strategy_editor.py` with StrategyEditorPage class
+    - Implement render() method as main entry point
+    - _Requirements: 2.1_
+  - [x] 10.2 Implement Code Editor Component
+    - Implement render_code_editor() using st.text_area or streamlit-ace
+    - Add Python syntax highlighting support
+    - _Requirements: 2.1_
+  - [x] 10.3 Implement Template Selector
+    - Implement render_template_selector() with predefined strategy templates
+    - Create template files for common strategies (moving average crossover, signal-based)
+    - _Requirements: 2.2_
+  - [x]* 10.4 Write property test for strategy template structure
+    - **Property 3: Strategy Template Structure**
+    - **Validates: Requirements 2.2**
+    - Test that templates contain required imports and function signatures
+  - [x] 10.5 Implement Parameter Configuration Form
+    - Implement render_parameter_form() with date range, capital, commission inputs
+    - Add form validation and error display
+    - _Requirements: 2.3_
+  - [x] 10.6 Implement Strategy Save/Load
+    - Implement save_strategy() to persist code and config
+    - Implement load_strategy() to retrieve saved strategies
+    - Generate unique strategy IDs
+    - _Requirements: 2.4, 2.5_
+  - [x]* 10.7 Write property test for strategy save-load round trip
+    - **Property 4: Strategy Save-Load Round Trip**
+    - **Validates: Requirements 2.4, 2.5**
+    - Test that saved strategies can be loaded with identical content
+
+- [x] 11. Checkpoint - Make sure all tests are passing
+  - Ensure all tests pass, ask the user if questions arise.
+
+- [x] 12. Implement Backtest Execution and Monitoring
+  - [x] 12.1 Create Backtest Control Component
+    - Implement `src/ui/streamlit/components/backtest_control.py`
+    - Add "Run Backtest" button with submit_backtest() API call
+    - Add "Cancel" button with cancel_backtest() API call
+    - _Requirements: 3.1, 3.5_
+  - [x] 12.2 Implement Progress Display
+    - Create progress bar component using st.progress
+    - Poll backtest status and update progress
+    - Display current processing timestamp
+    - _Requirements: 3.2_
+  - [x] 12.3 Implement Result Auto-Refresh
+    - Detect backtest completion and trigger result display
+    - Handle failed backtest with error details
+    - _Requirements: 3.3, 3.4_
+
+- [x] 13. Implement Backtest Visualizer Page
+  - [x] 13.1 Create Backtest Visualizer Page Component
+    - Implement `src/ui/streamlit/pages/backtest_visualizer.py` with BacktestVisualizerPage class
+    - Implement render() method as main entry point
+    - _Requirements: 4.1_
+  - [x] 13.2 Implement Equity Curve Display
+    - Implement render_equity_curve() using ChartGenerator
+    - Add benchmark comparison line if available
+    - _Requirements: 4.1_
+  - [x] 13.3 Implement Metrics Cards
+    - Implement render_metrics_cards() using st.metric
+    - Display annual return, Sharpe ratio, max drawdown, win rate
+    - _Requirements: 4.2_
+  - [x] 13.4 Implement Trade Table with Pagination
+    - Implement render_trade_table() with paginated display
+    - Add sorting and filtering capabilities
+    - _Requirements: 4.3_
+  - [x] 13.5 Implement Drawdown Analysis
+    - Implement render_drawdown_analysis() with interactive chart
+    - Add click handler to highlight related trades
+    - _Requirements: 4.4_
+  - [x] 13.6 Implement Report Export
+    - Add export buttons for HTML and PDF reports
+    - Use ReportGenerator to create downloadable files
+    - _Requirements: 4.5_
+
+- [x] 14. Implement Model Experiment Panel
+  - [x] 14.1 Create Model Experiment Page Component
+    - Implement `src/ui/streamlit/pages/model_experiments.py` with ModelExperimentPage class
+    - Implement render() method as main entry point
+    - _Requirements: 5.1_
+  - [x] 14.2 Implement Experiment List Display
+    - Implement render_experiment_list() with sortable table
+    - Display experiment name, status, created time, key metrics
+    - _Requirements: 5.1_
+  - [x] 14.3 Implement Experiment Comparison
+    - Implement render_experiment_comparison() with multi-select
+    - Generate comparison table with params and metrics
+    - _Requirements: 5.2_
+  - [x]* 14.4 Write property test for experiment comparison table
+    - **Property 11: Experiment Comparison Table**
+    - **Validates: Requirements 5.2**
+    - Test that comparison includes all experiments and metrics
+  - [x] 14.5 Implement Experiment Detail View
+    - Implement render_experiment_detail() with full params, metrics, artifacts
+    - Add model selection button for strategy integration
+    - _Requirements: 5.3, 5.4_
+  - [x]* 14.6 Write property test for model version association
+    - **Property 12: Model Version Association**
+    - **Validates: Requirements 5.4**
+    - Test that selected model version is correctly stored in config
+  - [x] 14.7 Implement MLflow Service Error Handling
+    - Add service availability check
+    - Display status message and retry option when unavailable
+    - _Requirements: 5.5_
+
+- [x] 15. Checkpoint - Make sure all tests are passing
+  - Ensure all tests pass, ask the user if questions arise.
+
+- [x] 16. Implement Version Tracking and Reproducibility
+  - [x] 16.1 Create Version Tracker Component
+    - Implement `src/ui/streamlit/components/version_tracker.py`
+    - Capture Git hash, DVC version, MLflow model version on backtest completion
+    - Display version info in backtest results
+    - _Requirements: 6.1_
+  - [x]* 16.2 Write property test for version information capture
+    - **Property 13: Version Information Capture**
+    - **Validates: Requirements 6.1**
+    - Test that all three version fields are captured
+  - [x] 16.3 Implement Backtest History View
+    - Create history list with version info and key metrics
+    - Add filtering by date range and strategy
+    - _Requirements: 6.2_
+  - [x] 16.4 Implement Backtest Reproduction
+    - Add "Reproduce" button to history items
+    - Fetch historical versions and re-run backtest
+    - Compare original and reproduced results
+    - _Requirements: 6.3, 6.4_
+  - [x]* 16.5 Write property test for backtest reproducibility
+    - **Property 14: Backtest Reproducibility**
+    - **Validates: Requirements 6.4**
+    - Test that identical inputs produce identical outputs
+
+- [x] 17. Implement UI Polish and Error Handling
+  - [x] 17.1 Implement Loading Indicators
+    - Add st.spinner for all async operations
+    - Disable buttons during operations to prevent double-submit
+    - _Requirements: 7.3_
+  - [x] 17.2 Implement Toast Notifications
+    - Add st.toast for success/error feedback
+    - Standardize notification messages
+    - _Requirements: 7.4_
+  - [x] 17.3 Implement Network Error Detection
+    - Add connectivity check on app startup
+    - Display network status warning when disconnected
+    - _Requirements: 8.5_
+
+- [x] 18. Create Main Application Entry Point
+  - [x] 18.1 Configure Streamlit Application
+    - Create `src/ui/streamlit/app.py` as main entry point
+    - Configure page layout, title, and favicon
+    - Set up navigation sidebar with all pages
+    - _Requirements: 7.1_
+  - [x] 18.2 Implement Authentication Integration
+    - Add login page redirect for unauthenticated users
+    - Store JWT token in session state
+    - Handle token expiration and refresh
+    - _Requirements: 8.1, 8.3_
+
+- [x] 19. Final Checkpoint - Make sure all tests are passing
+  - Ensure all tests pass, ask the user if questions arise.

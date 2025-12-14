@@ -1,0 +1,59 @@
+# HashiCorp Vault Docker Compose配置 / HashiCorp Vault Docker Compose Configuration
+# 用于本地开发和测试环境 / For local development and testing environment
+
+version: '3.8'
+
+services:
+  vault:
+    image: hashicorp/vault:1.15
+    container_name: quant-vault
+    restart: unless-stopped
+    ports:
+      - "8200:8200"
+    environment:
+      # 开发模式配置 / Development mode configuration
+      VAULT_DEV_ROOT_TOKEN_ID: "dev-root-token"
+      VAULT_DEV_LISTEN_ADDRESS: "0.0.0.0:8200"
+      VAULT_ADDR: "http://127.0.0.1:8200"
+      VAULT_API_ADDR: "http://127.0.0.1:8200"
+    cap_add:
+      - IPC_LOCK
+    volumes:
+      - vault-data:/vault/data
+      - vault-logs:/vault/logs
+      - ./vault/config:/vault/config:ro
+      - ./vault/policies:/vault/policies:ro
+    command: server -dev
+    healthcheck:
+      test: ["CMD", "vault", "status"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+    networks:
+      - quant-network
+
+  vault-init:
+    image: hashicorp/vault:1.15
+    container_name: quant-vault-init
+    depends_on:
+      vault:
+        condition: service_healthy
+    environment:
+      VAULT_ADDR: "http://vault:8200"
+      VAULT_TOKEN: "dev-root-token"
+    volumes:
+      - ./vault/init-scripts:/scripts:ro
+    entrypoint: /bin/sh
+    command: /scripts/init-vault.sh
+    networks:
+      - quant-network
+
+volumes:
+  vault-data:
+    driver: local
+  vault-logs:
+    driver: local
+
+networks:
+  quant-network:
+    external: true

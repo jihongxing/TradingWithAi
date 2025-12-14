@@ -1,0 +1,101 @@
+# =============================================================================
+# AI量化投资决策平台 本地开发环境
+# AI Quantitative Investment Decision Platform Local Development Environment
+# =============================================================================
+# 使用方法 / Usage:
+#   启动所有服务 / Start all services: docker-compose up -d
+#   停止所有服务 / Stop all services: docker-compose down
+#   查看日志 / View logs: docker-compose logs -f
+# =============================================================================
+
+version: '3.8'
+
+services:
+  # ---------------------------------------------------------------------------
+  # PostgreSQL 数据库 / PostgreSQL Database
+  # ---------------------------------------------------------------------------
+  postgres:
+    image: postgres:15
+    container_name: quant-postgres
+    restart: unless-stopped
+    ports:
+      - "5500:5432"
+    environment:
+      POSTGRES_USER: quant
+      POSTGRES_PASSWORD: quant123
+      POSTGRES_DB: quant_platform
+      TZ: UTC
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./docker/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    networks:
+      - quant-net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U quant -d quant_platform"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ---------------------------------------------------------------------------
+  # Redis 缓存 / Redis Cache
+  # ---------------------------------------------------------------------------
+  redis:
+    image: redis:7-alpine
+    container_name: quant-redis
+    restart: unless-stopped
+    ports:
+      - "5600:6379"
+    command: redis-server --appendonly yes
+    volumes:
+      - redis_data:/data
+    networks:
+      - quant-net
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ---------------------------------------------------------------------------
+  # MLflow 模型追踪 / MLflow Model Tracking
+  # ---------------------------------------------------------------------------
+  mlflow:
+    image: ghcr.io/mlflow/mlflow:v2.9.0
+    container_name: quant-mlflow
+    restart: unless-stopped
+    ports:
+      - "5000:5000"
+    command: >
+      mlflow server
+      --host 0.0.0.0
+      --port 5000
+      --backend-store-uri sqlite:///mlflow/mlflow.db
+      --default-artifact-root /mlflow/artifacts
+    volumes:
+      - mlflow_data:/mlflow
+    networks:
+      - quant-net
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:5000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+# =============================================================================
+# 网络配置 / Network Configuration
+# =============================================================================
+networks:
+  quant-net:
+    driver: bridge
+    name: quant-net
+
+# =============================================================================
+# 数据卷配置 / Volume Configuration
+# =============================================================================
+volumes:
+  postgres_data:
+    name: quant-postgres-data
+  redis_data:
+    name: quant-redis-data
+  mlflow_data:
+    name: quant-mlflow-data

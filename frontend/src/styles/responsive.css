@@ -1,0 +1,232 @@
+/**
+ * 响应式布局样式 / Responsive Layout Styles
+ * 支持移动端适配
+ */
+
+/* 移动端断点 / Mobile breakpoints */
+/* xs: < 576px, sm: >= 576px, md: >= 768px, lg: >= 992px, xl: >= 1200px */
+
+/* 基础响应式容器 / Base responsive container */
+.responsive-container {
+  width: 100%;
+  padding: 24px;
+  transition: padding 0.3s;
+}
+
+@media (max-width: 768px) {
+  .responsive-container {
+    padding: 12px;
+  }
+}
+
+/* 隐藏/显示类 / Hide/Show classes */
+.hide-on-mobile {
+  display: block;
+}
+
+.show-on-mobile {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  .hide-on-mobile {
+    display: none !important;
+  }
+  
+  .show-on-mobile {
+    display: block !important;
+  }
+}
+
+/* 侧边栏响应式 / Sidebar responsive */
+.sidebar-responsive {
+  transition: width 0.3s, transform 0.3s;
+}
+
+@media (max-width: 768px) {
+  .sidebar-responsive {
+    position: fixed;
+    z-index: 1000;
+    transform: translateX(-100%);
+  }
+  
+  .sidebar-responsive.open {
+    transform: translateX(0);
+  }
+}
+
+/* 表格响应式 / Table responsive */
+.table-responsive {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+@media (max-width: 768px) {
+  .table-responsive .ant-table {
+    font-size: 12px;
+  }
+  
+  .table-responsive .ant-table-thead > tr > th,
+  .table-responsive .ant-table-tbody > tr > td {
+    padding: 8px 4px;
+  }
+}
+
+/* 卡片响应式 / Card responsive */
+@media (max-width: 768px) {
+  .ant-card {
+    margin-bottom: 12px;
+  }
+  
+  .ant-card-head {
+    padding: 0 12px;
+  }
+  
+  .ant-card-body {
+    padding: 12px;
+  }
+}
+
+/* 统计数字响应式 / Statistic responsive */
+@media (max-width: 768px) {
+  .ant-statistic-title {
+    font-size: 12px;
+  }
+  
+  .ant-statistic-content-value {
+    font-size: 20px;
+  }
+}
+
+/* 表单响应式 / Form responsive */
+@media (max-width: 768px) {
+  .ant-form-item {
+    margin-bottom: 12px;
+  }
+  
+  .ant-form-inline .ant-form-item {
+    display: block;
+    margin-right: 0;
+    margin-bottom: 8px;
+  }
+}
+
+/* 按钮组响应式 / Button group responsive */
+@media (max-width: 576px) {
+  .button-group-responsive {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  
+  .button-group-responsive .ant-btn {
+    width: 100%;
+  }
+}
+
+/* 图表容器响应式 / Chart container responsive */
+.chart-container {
+  width: 100%;
+  min-height: 300px;
+}
+
+@media (max-width: 768px) {
+  .chart-container {
+    min-height: 200px;
+  }
+}
+
+/* 网格布局响应式 / Grid layout responsive */
+.grid-responsive {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+}
+
+@media (max-width: 992px) {
+  .grid-responsive {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 576px) {
+  .grid-responsive {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+}
+
+/* 底部导航栏 (移动端) / Bottom navigation (mobile) */
+.mobile-bottom-nav {
+  display: none;
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  background: #141414;
+  border-top: 1px solid #303030;
+  padding: 8px 0;
+  z-index: 1000;
+}
+
+@media (max-width: 768px) {
+  .mobile-bottom-nav {
+    display: flex;
+    justify-content: space-around;
+  }
+  
+  /* 为底部导航留出空间 / Leave space for bottom nav */
+  .main-content {
+    padding-bottom: 60px;
+  }
+}
+
+.mobile-bottom-nav-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  color: #999;
+  font-size: 10px;
+  cursor: pointer;
+  transition: color 0.3s;
+}
+
+.mobile-bottom-nav-item.active,
+.mobile-bottom-nav-item:hover {
+  color: #1890ff;
+}
+
+.mobile-bottom-nav-item .anticon {
+  font-size: 20px;
+  margin-bottom: 2px;
+}
+
+/* 浮动操作按钮 (移动端) / Floating action button (mobile) */
+.fab-button {
+  display: none;
+  position: fixed;
+  bottom: 80px;
+  right: 16px;
+  z-index: 999;
+}
+
+@media (max-width: 768px) {
+  .fab-button {
+    display: block;
+  }
+}
+
+/* 下拉刷新区域 / Pull to refresh area */
+.pull-to-refresh {
+  text-align: center;
+  padding: 16px;
+  color: #999;
+}
+
+/* 触摸友好的点击区域 / Touch-friendly tap areas */
+@media (max-width: 768px) {
+  .tap-target {
+    min-height: 44px;
+    min-width: 44px;
+  }
+}

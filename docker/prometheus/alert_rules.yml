@@ -1,0 +1,254 @@
+# 告警规则 / Alert Rules
+#
+# AI量化投资平台预设告警规则
+# Preset alert rules for AI Quant Investment Platform
+
+groups:
+  # ============================================================================
+  # 服务健康告警 / Service Health Alerts
+  # ============================================================================
+  - name: service_health
+    rules:
+      # 服务宕机告警 / Service Down Alert
+      # Requirements: 6.1
+      - alert: ServiceDown
+        expr: up == 0
+        for: 30s
+        labels:
+          severity: critical
+        annotations:
+          summary: "服务宕机 / Service {{ $labels.job }} is down"
+          description: "服务 {{ $labels.job }} 在 {{ $labels.instance }} 已超过30秒无响应 / Service {{ $labels.job }} on {{ $labels.instance }} has been down for more than 30 seconds"
+
+      # 健康检查失败告警 / Health Check Failure Alert
+      - alert: HealthCheckFailed
+        expr: quant_health_status{status="unhealthy"} == 1
+        for: 30s
+        labels:
+          severity: critical
+        annotations:
+          summary: "健康检查失败 / Health check failed for {{ $labels.service }}"
+          description: "服务 {{ $labels.service }} 健康检查失败超过30秒 / Service {{ $labels.service }} health check has been failing for more than 30 seconds"
+
+  # ============================================================================
+  # 延迟告警 / Latency Alerts
+  # ============================================================================
+  - name: latency_alerts
+    rules:
+      # 高延迟警告 / High Latency Warning
+      # Requirements: 6.2
+      - alert: HighLatencyWarning
+        expr: histogram_quantile(0.99, sum(rate(http_request_duration_seconds_bucket[5m])) by (le, job)) > 0.1
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "高延迟警告 / High latency warning for {{ $labels.job }}"
+          description: "服务 {{ $labels.job }} P99延迟超过100ms / Service {{ $labels.job }} P99 latency is above 100ms (current: {{ $value | printf \"%.3f\" }}s)"
+
+      # 高延迟严重 / High Latency Critical
+      - alert: HighLatencyCritical
+        expr: histogram_quantile(0.99, sum(rate(http_request_duration_seconds_bucket[5m])) by (le, job)) > 0.5
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "高延迟严重 / Critical high latency for {{ $labels.job }}"
+          description: "服务 {{ $labels.job }} P99延迟超过500ms / Service {{ $labels.job }} P99 latency is above 500ms (current: {{ $value | printf \"%.3f\" }}s)"
+
+  # ============================================================================
+  # 错误率告警 / Error Rate Alerts
+  # ============================================================================
+  - name: error_rate_alerts
+    rules:
+      # 高错误率告警 / High Error Rate Alert
+      # Requirements: 6.3
+      - alert: HighErrorRate
+        expr: |
+          sum(rate(http_requests_total{status_code=~"5.."}[5m])) by (job)
+          /
+          sum(rate(http_requests_total[5m])) by (job)
+          > 0.05
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "高错误率 / High error rate for {{ $labels.job }}"
+          description: "服务 {{ $labels.job }} 5xx错误率超过5% / Service {{ $labels.job }} 5xx error rate is above 5% (current: {{ $value | printf \"%.2f\" }}%)"
+
+      # 错误率警告 / Error Rate Warning
+      - alert: ErrorRateWarning
+        expr: |
+          sum(rate(http_requests_total{status_code=~"5.."}[5m])) by (job)
+          /
+          sum(rate(http_requests_total[5m])) by (job)
+          > 0.01
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "错误率警告 / Error rate warning for {{ $labels.job }}"
+          description: "服务 {{ $labels.job }} 5xx错误率超过1% / Service {{ $labels.job }} 5xx error rate is above 1% (current: {{ $value | printf \"%.2f\" }}%)"
+
+  # ============================================================================
+  # 资源使用告警 / Resource Usage Alerts
+  # ============================================================================
+  - name: resource_alerts
+    rules:
+      # 磁盘使用警告 / Disk Usage Warning
+      # Requirements: 6.4
+      - alert: DiskUsageWarning
+        expr: |
+          (node_filesystem_size_bytes{fstype!~"tmpfs|overlay"} - node_filesystem_free_bytes{fstype!~"tmpfs|overlay"})
+          /
+          node_filesystem_size_bytes{fstype!~"tmpfs|overlay"}
+          > 0.8
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "磁盘使用警告 / Disk usage warning on {{ $labels.instance }}"
+          description: "磁盘 {{ $labels.mountpoint }} 使用率超过80% / Disk {{ $labels.mountpoint }} usage is above 80% (current: {{ $value | printf \"%.1f\" }}%)"
+
+      # 磁盘使用严重 / Disk Usage Critical
+      - alert: DiskUsageCritical
+        expr: |
+          (node_filesystem_size_bytes{fstype!~"tmpfs|overlay"} - node_filesystem_free_bytes{fstype!~"tmpfs|overlay"})
+          /
+          node_filesystem_size_bytes{fstype!~"tmpfs|overlay"}
+          > 0.9
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "磁盘使用严重 / Critical disk usage on {{ $labels.instance }}"
+          description: "磁盘 {{ $labels.mountpoint }} 使用率超过90% / Disk {{ $labels.mountpoint }} usage is above 90% (current: {{ $value | printf \"%.1f\" }}%)"
+
+      # 内存使用警告 / Memory Usage Warning
+      - alert: MemoryUsageWarning
+        expr: |
+          (node_memory_MemTotal_bytes - node_memory_MemAvailable_bytes)
+          /
+          node_memory_MemTotal_bytes
+          > 0.85
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "内存使用警告 / Memory usage warning on {{ $labels.instance }}"
+          description: "内存使用率超过85% / Memory usage is above 85% (current: {{ $value | printf \"%.1f\" }}%)"
+
+      # CPU使用警告 / CPU Usage Warning
+      - alert: CPUUsageWarning
+        expr: |
+          100 - (avg by(instance) (rate(node_cpu_seconds_total{mode="idle"}[5m])) * 100)
+          > 80
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "CPU使用警告 / CPU usage warning on {{ $labels.instance }}"
+          description: "CPU使用率超过80% / CPU usage is above 80% (current: {{ $value | printf \"%.1f\" }}%)"
+
+  # ============================================================================
+  # 数据管道告警 / Data Pipeline Alerts
+  # ============================================================================
+  - name: pipeline_alerts
+    rules:
+      # 数据管道失败告警 / Data Pipeline Failure Alert
+      # Requirements: 6.5
+      - alert: DataPipelineFailure
+        expr: increase(quant_pipeline_task_total{status="failure"}[5m]) > 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "数据管道失败 / Data pipeline {{ $labels.pipeline_name }} failed"
+          description: "数据管道 {{ $labels.pipeline_name }} 步骤 {{ $labels.step }} 执行失败 / Data pipeline {{ $labels.pipeline_name }} step {{ $labels.step }} has failed"
+
+      # 数据新鲜度告警 / Data Freshness Alert
+      - alert: DataStale
+        expr: quant_pipeline_data_freshness_seconds > 3600
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "数据过期 / Data is stale for {{ $labels.source }}"
+          description: "数据源 {{ $labels.source }} 标的 {{ $labels.symbol }} 数据已超过1小时未更新 / Data source {{ $labels.source }} symbol {{ $labels.symbol }} has not been updated for more than 1 hour"
+
+  # ============================================================================
+  # 模型服务告警 / Model Service Alerts
+  # ============================================================================
+  - name: model_alerts
+    rules:
+      # 模型推理延迟告警 / Model Inference Latency Alert
+      - alert: ModelInferenceLatencyHigh
+        expr: histogram_quantile(0.99, sum(rate(quant_model_inference_latency_seconds_bucket[5m])) by (le, model_name)) > 1
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "模型推理延迟高 / High model inference latency for {{ $labels.model_name }}"
+          description: "模型 {{ $labels.model_name }} P99推理延迟超过1秒 / Model {{ $labels.model_name }} P99 inference latency is above 1 second"
+
+      # 模型推理错误率告警 / Model Inference Error Rate Alert
+      - alert: ModelInferenceErrorRate
+        expr: |
+          sum(rate(quant_model_inference_total{status="failure"}[5m])) by (model_name)
+          /
+          sum(rate(quant_model_inference_total[5m])) by (model_name)
+          > 0.05
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "模型推理错误率高 / High model inference error rate for {{ $labels.model_name }}"
+          description: "模型 {{ $labels.model_name }} 推理错误率超过5% / Model {{ $labels.model_name }} inference error rate is above 5%"
+
+  # ============================================================================
+  # 回测服务告警 / Backtest Service Alerts
+  # ============================================================================
+  - name: backtest_alerts
+    rules:
+      # 回测队列积压告警 / Backtest Queue Backlog Alert
+      - alert: BacktestQueueBacklog
+        expr: quant_backtest_queue_depth{priority="normal"} > 100
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "回测队列积压 / Backtest queue backlog"
+          description: "回测队列深度超过100 / Backtest queue depth is above 100 (current: {{ $value }})"
+
+      # 回测失败率告警 / Backtest Failure Rate Alert
+      - alert: BacktestFailureRate
+        expr: |
+          sum(rate(quant_backtest_total{status="failure"}[1h]))
+          /
+          sum(rate(quant_backtest_total[1h]))
+          > 0.1
+        for: 30m
+        labels:
+          severity: warning
+        annotations:
+          summary: "回测失败率高 / High backtest failure rate"
+          description: "回测失败率超过10% / Backtest failure rate is above 10%"
+
+  # ============================================================================
+  # 认证告警 / Authentication Alerts
+  # ============================================================================
+  - name: auth_alerts
+    rules:
+      # 登录失败率告警 / Login Failure Rate Alert
+      - alert: HighLoginFailureRate
+        expr: |
+          sum(rate(quant_auth_login_total{status="failure"}[5m]))
+          /
+          sum(rate(quant_auth_login_total[5m]))
+          > 0.3
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "登录失败率高 / High login failure rate"
+          description: "登录失败率超过30%，可能存在暴力破解攻击 / Login failure rate is above 30%, possible brute force attack"

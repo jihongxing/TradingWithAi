@@ -1,0 +1,75 @@
+# =============================================================================
+# Docker Compose - 日志聚合服务 / Logging Aggregation Services
+# 
+# 包含Loki和Promtail的日志收集和聚合配置
+# Contains Loki and Promtail configuration for log collection and aggregation
+# =============================================================================
+
+version: '3.8'
+
+services:
+  # =========================================================================
+  # Loki - 日志聚合服务 / Log Aggregation Service
+  # =========================================================================
+  loki:
+    image: grafana/loki:2.9.0
+    container_name: quant-loki
+    ports:
+      - "3100:3100"
+    volumes:
+      - ./loki/loki-config.yml:/etc/loki/local-config.yaml:ro
+      - loki-data:/loki
+    command: -config.file=/etc/loki/local-config.yaml
+    networks:
+      - quant-network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "wget --no-verbose --tries=1 --spider http://localhost:3100/ready || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+    labels:
+      - "com.quant-platform.service=loki"
+      - "com.quant-platform.description=Log aggregation service"
+
+  # =========================================================================
+  # Promtail - 日志收集代理 / Log Collection Agent
+  # =========================================================================
+  promtail:
+    image: grafana/promtail:2.9.0
+    container_name: quant-promtail
+    volumes:
+      - ./promtail/promtail-config.yml:/etc/promtail/config.yml:ro
+      - /var/log:/var/log:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - app-logs:/var/log/quant-platform:ro
+    command: -config.file=/etc/promtail/config.yml
+    networks:
+      - quant-network
+    depends_on:
+      loki:
+        condition: service_healthy
+    restart: unless-stopped
+    labels:
+      - "com.quant-platform.service=promtail"
+      - "com.quant-platform.description=Log collection agent"
+
+# =============================================================================
+# 数据卷 / Volumes
+# =============================================================================
+volumes:
+  loki-data:
+    driver: local
+    name: quant-loki-data
+  app-logs:
+    driver: local
+    name: quant-app-logs
+
+# =============================================================================
+# 网络 / Networks
+# =============================================================================
+networks:
+  quant-network:
+    external: true
+    name: quant-network

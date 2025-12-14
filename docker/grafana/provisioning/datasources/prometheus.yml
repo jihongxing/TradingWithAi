@@ -1,0 +1,27 @@
+# Grafana数据源配置 / Grafana Datasource Configuration
+#
+# Prometheus数据源自动配置
+# Prometheus datasource auto-provisioning
+
+apiVersion: 1
+
+datasources:
+  # Prometheus数据源 / Prometheus datasource
+  - name: Prometheus
+    type: prometheus
+    uid: prometheus
+    access: proxy
+    url: http://prometheus:9090
+    isDefault: true
+    editable: false
+    jsonData:
+      # 时间间隔 / Time interval
+      timeInterval: "15s"
+      # HTTP方法 / HTTP method
+      httpMethod: POST
+      # 查询超时 / Query timeout
+      queryTimeout: "60s"
+      # 增量查询 / Incremental querying
+      incrementalQuerying: true
+      # 增量查询重叠窗口 / Incremental querying overlap window
+      incrementalQueryOverlapWindow: "10m"

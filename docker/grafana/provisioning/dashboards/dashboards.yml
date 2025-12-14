@@ -1,0 +1,20 @@
+# Grafana仪表盘配置 / Grafana Dashboard Configuration
+#
+# 仪表盘自动配置
+# Dashboard auto-provisioning
+
+apiVersion: 1
+
+providers:
+  # 量化平台仪表盘 / Quant Platform Dashboards
+  - name: 'Quant Platform'
+    orgId: 1
+    folder: 'Quant Platform'
+    folderUid: 'quant-platform'
+    type: file
+    disableDeletion: false
+    updateIntervalSeconds: 30
+    allowUiUpdates: true
+    options:
+      path: /var/lib/grafana/dashboards
+      foldersFromFilesStructure: false

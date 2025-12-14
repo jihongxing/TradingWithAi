@@ -1,0 +1,315 @@
+# Implementation Plan
+
+## Live Trading Gateway
+
+- [x] 1. Set up project structure and core interfaces
+  - [x] 1.1 Create directory structure for trading gateway module
+    - Create `src/services/trading_gateway/` directory structure
+    - Create `src/adapters/brokers/` directory structure
+    - _Requirements: 1.1, 2.1_
+  - [x] 1.2 Define core enums and data models
+    - Implement `OrderSide`, `OrderType`, `OrderStatus`, `TimeInForce` enums
+    - Implement `BrokerProtocol`, `ConnectionStatus`, `RiskCheckResult` enums
+    - Implement `Order`, `Fill`, `Position`, `BrokerConfig` dataclasses
+    - Implement `RiskLimit`, `ExecutionReport`, `AuditEntry` dataclasses
+    - _Requirements: 1.1, 2.1, 3.1, 4.1, 6.1_
+  - [x] 1.3 Define abstract interfaces for all components
+    - Implement `BrokerAdapterInterface` abstract class
+    - Implement `OrderRouterInterface` abstract class
+    - Implement `RiskGatewayInterface` abstract class
+    - Implement `PositionManagerInterface` abstract class
+    - Implement `ExecutionReporterInterface` abstract class
+    - Implement `TradingGatewayInterface` abstract class
+    - Implement `AuditLoggerInterface` abstract class
+    - _Requirements: 1.1, 2.1, 3.1, 4.1, 5.1, 6.1, 8.1_
+
+- [x] 2. Implement database schema and repositories
+  - [x] 2.1 Create Alembic migration for trading tables
+    - Create `orders` table
+    - Create `fills` table
+    - Create `positions` table
+    - Create `broker_configs` table
+    - Create `risk_limits` table
+    - Create `execution_reports` table
+    - Create `trading_audit_logs` table
+    - _Requirements: 2.2, 3.2, 6.1, 7.1, 8.1_
+  - [x] 2.2 Implement repository classes for data access
+    - Implement `OrderRepository`
+    - Implement `FillRepository`
+    - Implement `PositionRepository`
+    - Implement `BrokerConfigRepository`
+    - Implement `RiskLimitRepository`
+    - _Requirements: 2.2, 6.1, 7.1_
+  - [ ]* 2.3 Write unit tests for repository operations
+    - Test CRUD operations for all repositories
+    - Test query filters and pagination
+    - _Requirements: 2.2, 6.1_
+
+- [ ] 3. Checkpoint - Ensure all tests pass
+  - Ensure all tests pass, ask the user if questions arise.
+
+- [x] 4. Implement Broker Adapter Layer
+  - [x] 4.1 Implement base broker adapter
+    - Create abstract base class with common functionality
+    - Implement connection state management
+    - Implement retry logic with exponential backoff
+    - _Requirements: 1.1, 1.2_
+  - [ ]* 4.2 Write property test for connection retry
+    - **Property 19: Connection Retry Exponential Backoff**
+    - **Validates: Requirements 1.2**
+  - [x] 4.3 Implement order serialization/deserialization
+    - Implement serialize_order method
+    - Implement deserialize_order method
+    - _Requirements: 2.5_
+  - [ ]* 4.4 Write property test for order serialization
+    - **Property 1: Order Serialization Round-Trip**
+    - **Validates: Requirements 2.5**
+  - [x] 4.5 Implement Mock broker adapter for testing
+    - Create MockBrokerAdapter for unit testing
+    - Simulate order submission, cancellation, modification
+    - _Requirements: 1.1, 2.1_
+  - [x] 4.6 Implement REST broker adapter
+    - Create RESTBrokerAdapter for REST API brokers
+    - Implement HTTP client with authentication
+    - _Requirements: 1.1, 1.3_
+  - [x] 4.7 Implement session recovery
+    - Handle session expiry detection
+    - Implement automatic re-authentication
+    - Preserve pending order state during recovery
+    - _Requirements: 1.5_
+  - [ ]* 4.8 Write property test for session recovery
+    - **Property 20: Session Recovery State Preservation**
+    - **Validates: Requirements 1.5**
+
+- [x] 5. Implement Order Router Service
+  - [x] 5.1 Implement order validation
+    - Validate symbol, quantity, price, order type
+    - Check broker support for order type
+    - _Requirements: 2.1, 10.5_
+  - [ ]* 5.2 Write property test for order type validation
+    - **Property 18: Order Type Validation**
+    - **Validates: Requirements 10.5**
+  - [x] 5.3 Implement order submission
+    - Assign unique order ID
+    - Persist to order book
+    - Route to appropriate broker
+    - _Requirements: 2.1, 2.2_
+  - [ ]* 5.4 Write property test for order ID uniqueness
+    - **Property 3: Order ID Uniqueness**
+    - **Validates: Requirements 2.2**
+  - [x] 5.5 Implement batch order submission
+    - Process orders atomically
+    - Report partial failures
+    - _Requirements: 2.4_
+  - [ ]* 5.6 Write property test for batch atomicity
+    - **Property 4: Batch Order Atomicity**
+    - **Validates: Requirements 2.4**
+  - [x] 5.7 Implement order cancellation
+    - Send cancel request to broker
+    - Update order book status
+    - Handle cancel failures
+    - _Requirements: 5.1, 5.3_
+  - [x] 5.8 Implement order modification
+    - Validate new parameters
+    - Send amendment to broker
+    - Preserve original state on failure
+    - _Requirements: 5.2, 5.3_
+  - [ ]* 5.9 Write property test for cancel/modify state preservation
+    - **Property 10: Cancel/Modify State Preservation**
+    - **Validates: Requirements 5.3**
+  - [x] 5.10 Implement open orders query
+    - Return all active orders
+    - Include current status
+    - _Requirements: 5.4_
+  - [ ]* 5.11 Write property test for order status completeness
+    - **Property 5: Order Status Completeness**
+    - **Validates: Requirements 3.2, 5.4**
+
+- [ ] 6. Checkpoint - Ensure all tests pass
+  - Ensure all tests pass, ask the user if questions arise.
+
+- [x] 7. Implement Risk Gateway Service
+  - [x] 7.1 Implement pre-trade risk check
+    - Check position limits
+    - Check order size limits
+    - Check daily loss limits
+    - _Requirements: 4.1_
+  - [ ]* 7.2 Write property test for risk check flow
+    - **Property 2: Order Validation and Risk Check Flow**
+    - **Validates: Requirements 2.1, 4.1**
+  - [x] 7.3 Implement risk rejection recording
+    - Record violation type and details
+    - Store limit breached and values
+    - _Requirements: 4.2_
+  - [ ]* 7.4 Write property test for rejection recording
+    - **Property 7: Risk Check Rejection Recording**
+    - **Validates: Requirements 4.2**
+  - [x] 7.5 Implement circuit breaker
+    - Trigger on risk limit breach
+    - Halt order submission
+    - Implement reset mechanism
+    - _Requirements: 4.3_
+  - [ ]* 7.6 Write property test for circuit breaker
+    - **Property 8: Circuit Breaker Enforcement**
+    - **Validates: Requirements 4.3**
+  - [x] 7.7 Implement risk rule hot reload
+    - Apply new rules without restart
+    - _Requirements: 4.5_
+  - [ ]* 7.8 Write property test for hot reload
+    - **Property 9: Risk Rule Hot Reload**
+    - **Validates: Requirements 4.5**
+  - [x] 7.9 Implement risk status query
+    - Return exposure, limit usage, violations
+    - _Requirements: 4.4_
+
+- [ ] 8. Checkpoint - Ensure all tests pass
+  - Ensure all tests pass, ask the user if questions arise.
+
+
+- [x] 9. Implement Position Manager Service
+  - [x] 9.1 Implement position update on fill
+    - Update quantity based on fill side
+    - Recalculate average cost
+    - _Requirements: 6.1_
+  - [ ]* 9.2 Write property test for position update
+    - **Property 11: Position Update Correctness**
+    - **Validates: Requirements 6.1, 6.2**
+  - [x] 9.3 Implement position query
+    - Return holdings with market value
+    - Calculate unrealized P&L
+    - _Requirements: 6.2_
+  - [x] 9.4 Implement position reconciliation
+    - Compare with broker records
+    - Flag discrepancies
+    - _Requirements: 6.3_
+  - [ ]* 9.5 Write property test for reconciliation
+    - **Property 12: Position Reconciliation Detection**
+    - **Validates: Requirements 6.3**
+  - [x] 9.6 Implement position snapshot export
+    - Generate point-in-time report
+    - _Requirements: 6.4_
+
+- [x] 10. Implement Execution Reporter Service
+  - [x] 10.1 Implement execution report handling
+    - Process status changes
+    - Update order book
+    - _Requirements: 3.1, 3.2_
+  - [x] 10.2 Implement partial fill calculation
+    - Calculate remaining quantity
+    - Calculate average fill price
+    - _Requirements: 3.3_
+  - [ ]* 10.3 Write property test for partial fill
+    - **Property 6: Partial Fill Calculation**
+    - **Validates: Requirements 3.3**
+  - [x] 10.4 Implement subscriber notification
+    - Notify on status change
+    - Support multiple subscribers
+    - _Requirements: 3.1_
+  - [x] 10.5 Implement execution history export
+    - Generate reports with all details
+    - _Requirements: 3.4_
+
+- [ ] 11. Checkpoint - Ensure all tests pass
+  - Ensure all tests pass, ask the user if questions arise.
+
+- [x] 12. Implement Trading Gateway Service
+  - [x] 12.1 Implement broker management
+    - Add broker without restart
+    - Remove broker gracefully
+    - _Requirements: 7.1, 7.2_
+  - [ ]* 12.2 Write property test for broker removal
+    - **Property 13: Broker Removal Graceful Shutdown**
+    - **Validates: Requirements 7.2**
+  - [x] 12.3 Implement connection testing
+    - Test connectivity and authentication
+    - _Requirements: 7.4_
+  - [x] 12.4 Implement broker status query
+    - Return health metrics for all brokers
+    - _Requirements: 1.4_
+  - [x] 12.5 Implement health monitoring
+    - Expose latency, throughput, error rate
+    - _Requirements: 9.1_
+  - [ ]* 12.6 Write property test for health metrics
+    - **Property 16: Health Metrics Completeness**
+    - **Validates: Requirements 9.1, 9.4**
+  - [x] 12.7 Implement backpressure
+    - Throttle under resource constraint
+    - _Requirements: 9.3_
+  - [ ]* 12.8 Write property test for backpressure
+    - **Property 17: Backpressure Enforcement**
+    - **Validates: Requirements 9.3**
+  - [x] 12.9 Implement alerting
+    - Trigger alerts on threshold breach
+    - _Requirements: 9.2_
+
+- [x] 13. Implement Audit Logger Service
+  - [x] 13.1 Implement audit logging
+    - Record all order operations
+    - Include before/after state
+    - Generate hash chain
+    - _Requirements: 8.1_
+  - [ ]* 13.2 Write property test for audit completeness
+    - **Property 14: Audit Trail Completeness**
+    - **Validates: Requirements 8.1, 8.2**
+  - [x] 13.3 Implement audit query
+    - Filter by various criteria
+    - Support pagination
+    - _Requirements: 8.2_
+  - [x] 13.4 Implement audit export
+    - Generate tamper-evident reports
+    - Support digital signatures
+    - _Requirements: 8.3_
+  - [x] 13.5 Implement integrity verification
+    - Validate hash chain
+    - Detect tampering
+    - _Requirements: 8.4_
+  - [ ]* 13.6 Write property test for integrity
+    - **Property 15: Audit Integrity Verification**
+    - **Validates: Requirements 8.4**
+
+- [ ] 14. Checkpoint - Ensure all tests pass
+  - Ensure all tests pass, ask the user if questions arise.
+
+- [x] 15. Implement REST API endpoints
+  - [x] 15.1 Implement order API endpoints
+    - `POST /api/v1/trading/orders` - Submit order
+    - `POST /api/v1/trading/orders/batch` - Submit batch orders
+    - `DELETE /api/v1/trading/orders/{id}` - Cancel order
+    - `PATCH /api/v1/trading/orders/{id}` - Modify order
+    - `GET /api/v1/trading/orders/{id}` - Get order
+    - `GET /api/v1/trading/orders` - List orders
+    - _Requirements: 2.1, 2.4, 5.1, 5.2, 5.4_
+  - [x] 15.2 Implement position API endpoints
+    - `GET /api/v1/trading/positions` - List positions
+    - `GET /api/v1/trading/positions/{symbol}` - Get position
+    - `POST /api/v1/trading/positions/reconcile` - Reconcile positions
+    - `GET /api/v1/trading/positions/snapshot` - Export snapshot
+    - _Requirements: 6.1, 6.2, 6.3, 6.4_
+  - [x] 15.3 Implement risk API endpoints
+    - `GET /api/v1/trading/risk/status` - Get risk status
+    - `POST /api/v1/trading/risk/limits` - Update limits
+    - `POST /api/v1/trading/risk/circuit-breaker/reset` - Reset circuit breaker
+    - _Requirements: 4.3, 4.4, 4.5_
+  - [x] 15.4 Implement broker API endpoints
+    - `POST /api/v1/trading/brokers` - Add broker
+    - `DELETE /api/v1/trading/brokers/{id}` - Remove broker
+    - `GET /api/v1/trading/brokers/{id}/status` - Get broker status
+    - `POST /api/v1/trading/brokers/{id}/test` - Test connection
+    - _Requirements: 7.1, 7.2, 7.4_
+  - [x] 15.5 Implement audit API endpoints
+    - `GET /api/v1/trading/audit` - Query audit logs
+    - `GET /api/v1/trading/audit/export` - Export audit logs
+    - `POST /api/v1/trading/audit/verify` - Verify integrity
+    - _Requirements: 8.1, 8.2, 8.3, 8.4_
+  - [x] 15.6 Implement WebSocket for real-time updates
+    - Order status updates
+    - Execution reports
+    - Position updates
+    - _Requirements: 3.1_
+  - [ ]* 15.7 Write integration tests for API endpoints
+    - Test all endpoints with valid/invalid inputs
+    - Test error handling and response formats
+    - _Requirements: 2.1, 3.1, 4.1, 5.1, 6.1, 7.1, 8.1_
+
+- [ ] 16. Final Checkpoint - Ensure all tests pass
+  - Ensure all tests pass, ask the user if questions arise.

@@ -1,0 +1,89 @@
+# =============================================================================
+# Loki配置文件 / Loki Configuration File
+# 
+# Loki是一个水平可扩展、高可用的日志聚合系统
+# Loki is a horizontally scalable, highly available log aggregation system
+# =============================================================================
+
+# 认证配置 / Authentication configuration
+auth_enabled: false
+
+# 服务器配置 / Server configuration
+server:
+  http_listen_port: 3100
+  grpc_listen_port: 9096
+  log_level: info
+
+# 通用配置 / Common configuration
+common:
+  instance_addr: 127.0.0.1
+  path_prefix: /loki
+  storage:
+    filesystem:
+      chunks_directory: /loki/chunks
+      rules_directory: /loki/rules
+  replication_factor: 1
+  ring:
+    kvstore:
+      store: inmemory
+
+# 查询范围配置 / Query range configuration
+query_range:
+  results_cache:
+    cache:
+      embedded_cache:
+        enabled: true
+        max_size_mb: 100
+
+# Schema配置 / Schema configuration
+schema_config:
+  configs:
+    - from: 2020-10-24
+      store: tsdb
+      object_store: filesystem
+      schema: v13
+      index:
+        prefix: index_
+        period: 24h
+
+# 规则存储配置 / Ruler storage configuration
+ruler:
+  alertmanager_url: http://alertmanager:9093
+
+# 限制配置 / Limits configuration
+limits_config:
+  # 每个租户的最大活跃流数 / Max active streams per tenant
+  max_streams_per_user: 10000
+  
+  # 每个查询的最大条目数 / Max entries per query
+  max_entries_limit_per_query: 5000
+  
+  # 拒绝旧样本 / Reject old samples
+  reject_old_samples: true
+  reject_old_samples_max_age: 168h
+  
+  # 摄入速率限制 / Ingestion rate limits
+  ingestion_rate_mb: 10
+  ingestion_burst_size_mb: 20
+  
+  # 每个流的速率限制 / Per stream rate limits
+  per_stream_rate_limit: 3MB
+  per_stream_rate_limit_burst: 15MB
+
+# 表管理器配置 / Table manager configuration
+table_manager:
+  retention_deletes_enabled: true
+  retention_period: 720h  # 30天 / 30 days
+
+# 压缩器配置 / Compactor configuration
+compactor:
+  working_directory: /loki/compactor
+  compaction_interval: 10m
+  retention_enabled: true
+  retention_delete_delay: 2h
+  retention_delete_worker_count: 150
+  delete_request_store: filesystem
+
+# 分析配置 / Analytics configuration
+analytics:
+  reporting_enabled: false

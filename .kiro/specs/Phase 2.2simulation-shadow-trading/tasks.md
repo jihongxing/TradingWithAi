@@ -1,0 +1,270 @@
+# Implementation Plan
+
+## Phase 2.2: Simulation and Shadow Trading Engine
+
+- [x] 1. Set up project structure and core models
+  - [x] 1.1 Create simulation engine directory structure under `src/services/simulation/`
+    - Create `simulation_engine/`, `shadow_engine/`, `recording_service/` directories
+    - Each module contains: `__init__.py`, `service.py`, `models.py`, `repository.py`
+    - _Requirements: 1.1, 3.1, 7.1_
+  - [x] 1.2 Define core data models for simulation
+    - Implement SimulationSession, VirtualAccount, Position models
+    - Implement CostModel with commission and slippage configurations
+    - _Requirements: 1.1, 6.1, 6.2_
+  - [x] 1.3 Define core data models for shadow trading
+    - Implement ShadowSession, ShadowOrder models
+    - Include data latency tracking fields
+    - _Requirements: 3.3, 3.5_
+  - [x] 1.4 Define recording session models
+    - Implement RecordingSession, RecordedQuote, RecordedSignal models
+    - _Requirements: 7.1, 7.2, 7.3_
+
+- [x] 2. Checkpoint - Ensure all tests pass
+  - Ensure all tests pass, ask the user if questions arise.
+
+- [x] 3. Implement Virtual Account Manager
+  - [x] 3.1 Create virtual account service
+    - Implement `src/services/simulation/simulation_engine/account_manager.py`
+    - Support account creation with initial capital
+    - _Requirements: 1.1_
+  - [x] 3.2 Implement position management
+    - Add/update/close positions
+    - Calculate position value based on current prices
+    - _Requirements: 1.4_
+  - [x] 3.3 Implement P&L calculation
+    - Calculate realized and unrealized P&L
+    - Track total account value
+    - _Requirements: 1.4_
+  - [x]* 3.4 Write property test for account balance consistency
+    - **Property 1: Virtual Account Balance Consistency**
+    - **Validates: Requirements 1.4**
+  - [x] 3.5 Implement account state persistence
+    - Save/restore account state to Redis
+    - _Requirements: 1.4_
+
+- [x] 4. Implement Cost Model Engine
+  - [x] 4.1 Create cost model service
+    - Implement `src/services/simulation/simulation_engine/cost_model.py`
+    - Support fixed and percentage commission types
+    - _Requirements: 6.1, 6.2_
+  - [x] 4.2 Implement slippage models
+    - Support fixed, percentage, and volume-based slippage
+    - _Requirements: 6.2_
+  - [x] 4.3 Implement market preset templates
+    - Create templates for A-share, US stock, crypto markets
+    - _Requirements: 6.5_
+  - [x]* 4.4 Write property test for cost model application
+    - **Property 3: Cost Model Application**
+    - **Validates: Requirements 6.3**
+
+- [x] 5. Checkpoint - Ensure all tests pass
+  - Ensure all tests pass, ask the user if questions arise.
+
+- [x] 6. Implement Market Replay Service
+  - [x] 6.1 Create market replay service
+    - Implement `src/services/simulation/simulation_engine/market_replay.py`
+    - Load historical data from Parquet/DuckDB
+    - _Requirements: 2.1_
+  - [x] 6.2 Implement time-ordered data iteration
+    - Iterate data in timestamp order
+    - Support multiple symbols
+    - _Requirements: 2.1_
+  - [x] 6.3 Implement future data isolation
+    - Ensure strategy can only access data up to current replay time
+    - _Requirements: 2.2_
+  - [x]* 6.4 Write property test for historical data isolation
+    - **Property 2: Historical Data Isolation**
+    - **Validates: Requirements 2.2**
+  - [x] 6.5 Implement replay speed control
+    - Support 1x to 100x speed multiplier
+    - _Requirements: 2.5_
+  - [x]* 6.6 Write property test for replay speed control
+    - **Property 9: Replay Speed Control**
+    - **Validates: Requirements 2.5**
+  - [x] 6.7 Implement data version tracking
+    - Record DVC version used for replay
+    - _Requirements: 2.4_
+  - [x]* 6.8 Write property test for data version tracking
+    - **Property 11: Data Version Tracking**
+    - **Validates: Requirements 2.4**
+
+- [x] 7. Implement Simulated Order Executor
+  - [x] 7.1 Create simulated order executor
+    - Implement `src/services/simulation/simulation_engine/order_executor.py`
+    - Execute orders against virtual account
+    - _Requirements: 1.3_
+  - [x] 7.2 Implement fill simulation
+    - Calculate fill price with slippage
+    - Apply commission
+    - _Requirements: 1.3, 6.3_
+  - [x] 7.3 Integrate with risk control service
+    - Call risk check before order execution
+    - _Requirements: 5.1_
+  - [x]* 7.4 Write property test for risk check enforcement
+    - **Property 6: Risk Check Enforcement**
+    - **Validates: Requirements 5.1, 5.2**
+  - [x] 7.5 Implement order state management
+    - Track order lifecycle (pending → filled/rejected)
+    - _Requirements: 1.3_
+
+- [x] 8. Checkpoint - Ensure all tests pass
+  - Ensure all tests pass, ask the user if questions arise.
+
+- [x] 9. Implement Simulation Engine Service
+  - [x] 9.1 Create simulation session manager
+    - Implement `src/services/simulation/simulation_engine/service.py`
+    - Manage session lifecycle (create, start, stop, delete)
+    - _Requirements: 1.1, 1.5_
+  - [x] 9.2 Implement simulation orchestration
+    - Coordinate market replay, signal generation, order execution
+    - _Requirements: 1.2_
+  - [x] 9.3 Implement simulation report generation
+    - Generate performance metrics (return, Sharpe, drawdown)
+    - Include trade details
+    - _Requirements: 1.5_
+  - [x] 9.4 Create Simulation REST API endpoints
+    - Implement FastAPI router in `src/api/routes/simulation.py`
+    - Endpoints: CRUD sessions, start/stop, orders, report
+    - _Requirements: 1.1, 1.5_
+
+- [x] 10. Checkpoint - Ensure all tests pass
+  - Ensure all tests pass, ask the user if questions arise.
+
+- [x] 11. Implement Shadow Engine
+  - [x] 11.1 Create shadow session manager
+    - Implement `src/services/simulation/shadow_engine/service.py`
+    - Manage shadow session lifecycle
+    - _Requirements: 3.1_
+  - [x] 11.2 Implement real-time data consumer
+    - Subscribe to Kafka for real-time market data
+    - Track data latency
+    - _Requirements: 3.1, 3.5_
+  - [x]* 11.3 Write property test for real-time data source consistency
+    - **Property 12: Real-time Data Source Consistency**
+    - **Validates: Requirements 3.1**
+  - [x] 11.4 Implement shadow order generator
+    - Generate shadow orders from signals
+    - Record market price at signal time
+    - _Requirements: 3.3_
+  - [x]* 11.5 Write property test for shadow order data completeness
+    - **Property 4: Shadow Order Data Completeness**
+    - **Validates: Requirements 3.3, 3.5**
+  - [x] 11.6 Implement shadow P&L calculator
+    - Calculate simulated P&L based on market price changes
+    - Update P&L in real-time
+    - _Requirements: 3.4_
+  - [x]* 11.7 Write property test for shadow P&L calculation
+    - **Property 5: Shadow P&L Calculation Correctness**
+    - **Validates: Requirements 3.4**
+  - [x] 11.8 Integrate with risk control service
+    - Execute risk checks on shadow orders
+    - Record risk check results
+    - _Requirements: 5.2_
+
+- [x] 12. Checkpoint - Ensure all tests pass
+  - Ensure all tests pass, ask the user if questions arise.
+
+- [x] 13. Implement Shadow to Live Mode Switch
+  - [x] 13.1 Create mode switch validator
+    - Implement `src/services/simulation/shadow_engine/mode_switch.py`
+    - Validate strategy configuration completeness
+    - _Requirements: 4.1_
+  - [x]* 13.2 Write property test for mode switch validation
+    - **Property 7: Mode Switch Validation**
+    - **Validates: Requirements 4.1**
+  - [x] 13.3 Implement switch execution
+    - Preserve shadow history
+    - Execute seamless mode transition
+    - _Requirements: 4.2, 4.3_
+  - [x] 13.4 Implement switch audit logging
+    - Record switch decision and approval
+    - _Requirements: 4.5_
+  - [x] 13.5 Create Shadow REST API endpoints
+    - Implement FastAPI router in `src/api/routes/shadow.py`
+    - Endpoints: CRUD sessions, start/stop, orders, pnl, switch-to-live
+    - _Requirements: 3.1, 3.3, 3.4, 4.1_
+
+- [x] 14. Checkpoint - Ensure all tests pass
+  - Ensure all tests pass, ask the user if questions arise.
+
+- [x] 15. Implement Recording Service
+  - [x] 15.1 Create recording session manager
+    - Implement `src/services/simulation/recording_service/service.py`
+    - Manage recording session lifecycle
+    - _Requirements: 7.1_
+  - [x] 15.2 Implement quote recorder
+    - Record real-time quotes to Parquet
+    - Include receive timestamp for latency tracking
+    - _Requirements: 7.1, 7.3_
+  - [x]* 15.3 Write property test for recording data integrity
+    - **Property 8: Recording Data Integrity**
+    - **Validates: Requirements 7.3**
+  - [x] 15.4 Implement signal and order recorder
+    - Record signals and orders with timestamps
+    - _Requirements: 7.2_
+  - [x] 15.5 Implement data replay functionality
+    - Replay recorded data in original time order
+    - _Requirements: 7.4_
+  - [x] 15.6 Implement data export
+    - Export to Parquet and CSV formats
+    - _Requirements: 7.5_
+  - [x] 15.7 Create Recording REST API endpoints
+    - Implement FastAPI router in `src/api/routes/recording.py`
+    - Endpoints: CRUD sessions, start/stop, export, replay
+    - _Requirements: 7.1, 7.4, 7.5_
+
+- [x] 16. Checkpoint - Ensure all tests pass
+  - Ensure all tests pass, ask the user if questions arise.
+
+- [x] 17. Implement Monitoring Dashboard Integration
+  - [x] 17.1 Create shadow trading metrics exporter
+    - Export shadow P&L, order count, latency metrics to Prometheus
+    - _Requirements: 8.1_
+  - [x] 17.2 Implement real-time P&L streaming
+    - WebSocket endpoint for real-time P&L updates
+    - _Requirements: 8.1, 8.3_
+  - [x] 17.3 Implement signal vs market price comparison
+    - Calculate and expose signal timing metrics
+    - _Requirements: 8.2_
+  - [x] 17.4 Create Grafana dashboard templates
+    - Shadow trading overview dashboard
+    - P&L curve, order list, risk events
+    - _Requirements: 8.1, 8.3, 8.4_
+
+- [x] 18. Implement Audit System Integration
+  - [x] 18.1 Create simulation/shadow audit logger
+    - Log session creation, orders, termination
+    - _Requirements: 9.1, 9.2, 9.3_
+  - [x]* 18.2 Write property test for audit trail completeness
+    - **Property 10: Audit Trail Completeness**
+    - **Validates: Requirements 9.1, 9.2, 9.3**
+  - [x] 18.3 Implement mode switch audit
+    - Log switch decision and approval info
+    - _Requirements: 9.4_
+  - [x] 18.4 Create audit query endpoints
+    - Query by session ID, strategy ID, time range
+    - _Requirements: 9.5_
+
+- [x] 19. Checkpoint - Ensure all tests pass
+  - Ensure all tests pass, ask the user if questions arise.
+
+- [x] 20. Integration and End-to-End Testing
+  - [x]* 20.1 Write integration tests for simulation flow
+    - Test complete historical replay simulation
+    - Verify account balance, P&L, trade records
+    - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.5_
+  - [x]* 20.2 Write integration tests for shadow trading flow
+    - Test real-time shadow order generation
+    - Verify P&L calculation accuracy
+    - _Requirements: 3.1, 3.3, 3.4_
+  - [x]* 20.3 Write integration tests for mode switch
+    - Test shadow to live switch validation
+    - Verify history preservation
+    - _Requirements: 4.1, 4.2, 4.3_
+  - [x]* 20.4 Write integration tests for recording service
+    - Test record and replay functionality
+    - Verify data integrity
+    - _Requirements: 7.1, 7.4_
+
+- [x] 21. Final Checkpoint - Ensure all tests pass
+  - Ensure all tests pass, ask the user if questions arise.

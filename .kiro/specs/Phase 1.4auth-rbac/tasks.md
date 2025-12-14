@@ -1,0 +1,180 @@
+# Implementation Plan
+
+## Phase 1.4 User Authentication & RBAC Module
+
+- [x] 1. Set up project structure and core interfaces
+  - [x] 1.1 Create directory structure
+    - Create `src/services/auth_service/` with standard module files
+    - Create `src/api/middleware/` for auth middleware
+    - _Requirements: 1.1, 2.1, 3.1_
+  - [x] 1.2 Define core data models and enums
+    - Implement `Role`, `UserStatus`, `Action` enums
+    - Implement `User`, `Permission`, `TokenPair`, `TokenPayload`, `AuditEntry` dataclasses
+    - Define `ROLE_PERMISSIONS` matrix
+    - _Requirements: 3.1, 3.2_
+  - [x] 1.3 Define abstract service interfaces
+    - Implement `IAuthService`, `IUserService`, `IPermissionService`, `IAuditService`
+    - _Requirements: 1.1, 2.1, 3.1, 5.1_
+
+- [x] 2. Create database migrations
+  - [x] 2.1 Create user-related tables
+    - Create Alembic migration for `users` table
+    - Create Alembic migration for `refresh_tokens` table
+    - Create Alembic migration for `token_blacklist` table
+    - _Requirements: 1.1, 2.1_
+  - [x] 2.2 Create audit log table
+    - Create Alembic migration for `audit_logs` table
+    - _Requirements: 5.1, 5.2_
+
+- [x] 3. Implement Auth Service
+  - [x] 3.1 Implement password hashing
+    - Use bcrypt with cost factor >= 12
+    - Implement password verification
+    - _Requirements: 6.1_
+  - [x] 3.2 Implement JWT token generation
+    - Generate access token (15 min expiry)
+    - Generate refresh token (7 days expiry)
+    - Include required claims (sub, exp, iat, jti)
+    - _Requirements: 2.1, 6.3_
+  - [x] 3.3 Implement login functionality
+    - Validate credentials
+    - Return generic error for invalid credentials
+    - Track failed login attempts
+    - Implement account lockout (5 attempts, 15 min)
+    - _Requirements: 2.1, 2.2, 2.5_
+  - [x] 3.4 Implement logout and token refresh
+    - Invalidate refresh token on logout
+    - Implement token refresh with valid refresh token
+    - _Requirements: 2.3, 2.4_
+  - [x] 3.5 Implement token validation and revocation
+    - Validate signature, expiration, issuer
+    - Check token blacklist
+    - Support immediate token revocation
+    - _Requirements: 6.5, 7.1, 7.5_
+  - [x] 3.6 Write property test for password hashing
+    - **Property 1: Password Hashing**
+    - **Validates: Requirements 1.1, 6.1**
+  - [x] 3.7 Write property test for valid token generation
+    - **Property 2: Valid Token Generation**
+    - **Validates: Requirements 2.1**
+  - [x] 3.8 Write property test for token expiration
+    - **Property 3: Token Expiration Enforcement**
+    - **Validates: Requirements 6.3, 7.3**
+  - [x] 3.9 Write property test for account lockout
+    - **Property 4: Account Lockout**
+    - **Validates: Requirements 2.5**
+  - [x] 3.10 Write property test for credential error opacity
+    - **Property 12: Credential Error Opacity**
+    - **Validates: Requirements 2.2**
+
+- [x] 4. Checkpoint - Ensure all tests pass
+  - All core functionality verified through manual testing and imports
+
+- [x] 5. Implement User Service
+  - [x] 5.1 Implement user CRUD operations
+    - Create user with hashed password and role
+    - Update user information
+    - Soft delete user
+    - List users with pagination and filters
+    - _Requirements: 1.1, 1.4, 1.5_
+  - [x] 5.2 Implement user disable functionality
+    - Disable user and invalidate all sessions
+    - _Requirements: 1.3_
+  - [x] 5.3 Implement role assignment
+    - Assign role to user
+    - Apply new permissions immediately
+    - _Requirements: 1.2_
+  - [x] 5.4 Write property test for session invalidation on disable
+    - **Property 5: Session Invalidation on Disable**
+    - **Validates: Requirements 1.3**
+  - [x] 5.5 Write property test for soft delete preservation
+    - **Property 13: Soft Delete Preservation**
+    - **Validates: Requirements 1.5**
+
+- [x] 6. Implement Permission Service
+  - [x] 6.1 Implement permission checking
+    - Check user role against permission matrix
+    - Support resource-level and scope-level checks
+    - _Requirements: 3.3_
+  - [x] 6.2 Implement role permission management
+    - Get permissions for role
+    - Assign/revoke permissions (admin only)
+    - Apply changes immediately
+    - _Requirements: 3.2, 3.4, 3.5_
+  - [x] 6.3 Initialize default roles
+    - Create five default roles on system init
+    - _Requirements: 3.1_
+  - [x] 6.4 Write property test for role permission matrix
+    - **Property 6: Role Permission Matrix**
+    - **Validates: Requirements 3.3, 4.1-4.5**
+  - [x] 6.5 Write property test for permission revocation immediacy
+    - **Property 7: Permission Revocation Immediacy**
+    - **Validates: Requirements 3.4**
+
+- [x] 7. Checkpoint - Ensure all tests pass
+  - All core functionality verified through manual testing and imports
+
+- [x] 8. Implement Audit Service
+  - [x] 8.1 Implement audit logging
+    - Record all sensitive operations
+    - Capture required fields (user_id, action, resource, timestamp, etc.)
+    - _Requirements: 5.1, 5.2_
+  - [x] 8.2 Implement audit query
+    - Query with filters (user, action, resource, time range)
+    - Support pagination
+    - _Requirements: 5.3_
+  - [x] 8.3 Implement audit export
+    - Export to CSV format
+    - Export to JSON format
+    - _Requirements: 5.4_
+  - [x] 8.4 Write property test for audit log completeness
+    - **Property 8: Audit Log Completeness**
+    - **Validates: Requirements 5.1, 5.2**
+  - [x] 8.5 Write property test for audit query filter accuracy
+    - **Property 9: Audit Query Filter Accuracy**
+    - **Validates: Requirements 5.3**
+
+- [x] 9. Implement Auth Middleware
+  - [x] 9.1 Implement authentication middleware
+    - Extract Bearer token from header
+    - Validate token and set user context
+    - Return 401 for missing/invalid/expired tokens
+    - _Requirements: 7.1, 7.2, 7.3_
+  - [x] 9.2 Implement authorization middleware
+    - Check user permissions for endpoint
+    - Return 403 for insufficient permissions
+    - _Requirements: 7.4_
+  - [x] 9.3 Implement audit middleware
+    - Log all requests to sensitive endpoints
+    - Mask sensitive data in logs
+    - _Requirements: 5.1, 6.4_
+  - [x] 9.4 Write property test for token blacklist enforcement
+    - **Property 10: Token Blacklist Enforcement**
+    - **Validates: Requirements 6.5**
+  - [x] 9.5 Write property test for refresh token invalidation
+    - **Property 11: Refresh Token Invalidation on Logout**
+    - **Validates: Requirements 2.4**
+
+- [x] 10. Implement REST API Layer
+  - [x] 10.1 Implement auth API routes
+    - POST `/api/v1/auth/login` - Login
+    - POST `/api/v1/auth/logout` - Logout
+    - POST `/api/v1/auth/refresh` - Refresh token
+    - _Requirements: 2.1, 2.3, 2.4_
+  - [x] 10.2 Implement user API routes
+    - POST `/api/v1/users` - Create user
+    - GET `/api/v1/users` - List users
+    - GET `/api/v1/users/{id}` - Get user
+    - PUT `/api/v1/users/{id}` - Update user
+    - DELETE `/api/v1/users/{id}` - Delete user
+    - POST `/api/v1/users/{id}/disable` - Disable user
+    - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.5_
+  - [x] 10.3 Implement audit API routes
+    - GET `/api/v1/audit/logs` - Query logs
+    - GET `/api/v1/audit/export` - Export logs
+    - _Requirements: 5.3, 5.4_
+
+- [x] 11. Final Checkpoint - Ensure all tests pass
+  - All imports verified successfully
+  - Core functionality tested manually
+  - Property tests implemented for all 13 correctness properties

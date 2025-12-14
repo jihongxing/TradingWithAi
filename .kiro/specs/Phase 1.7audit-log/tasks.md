@@ -1,0 +1,190 @@
+# Implementation Plan
+
+## Audit Log 实现任务
+
+- [x] 1. Set up audit module structure and core models
+  - [x] 1.1 Create audit module directory structure
+    - Create `src/core/audit/` directory with `__init__.py`
+    - Create `src/core/audit/exceptions.py` with custom exceptions
+    - Create `src/core/audit/constants.py` with event types and operation types
+    - _Requirements: 1.1, 2.1, 3.1, 4.1_
+  - [x] 1.2 Create audit event models
+    - Create `src/core/audit/models.py` with Pydantic models
+    - Define `AuditEvent`, `OperationAuditEvent`, `LoginAuditEvent`, `TradeAuditEvent`, `SystemAuditEvent`
+    - _Requirements: 1.1, 2.1, 3.1, 4.1_
+  - [x] 1.3 Write property test for operation log required fields
+    - **Property 1: Operation Log Required Fields**
+    - **Validates: Requirements 1.1**
+  - [x] 1.4 Write property test for failed operation error fields
+    - **Property 4: Failed Operation Error Fields**
+    - **Validates: Requirements 1.4**
+
+- [x] 2. Implement Trace Context
+  - [x] 2.1 Implement trace context manager
+    - Create `src/core/audit/trace.py` with `TraceContext` class
+    - Implement context variables for trace_id, request_id, user_id
+    - Implement ID generation and propagation
+    - _Requirements: 6.1, 6.2, 6.5_
+  - [x] 2.2 Write property test for trace ID uniqueness
+    - **Property 16: Trace ID Uniqueness**
+    - **Validates: Requirements 6.1**
+  - [x] 2.3 Write property test for trace context presence
+    - **Property 17: Trace Context Presence**
+    - **Validates: Requirements 6.2**
+  - [x] 2.4 Implement audit middleware for FastAPI
+    - Create `src/api/middleware/audit.py` with `AuditMiddleware`
+    - Auto-inject trace_id and request_id from headers or generate new ones
+    - _Requirements: 6.1, 6.2_
+
+- [x] 3. Checkpoint - Ensure all tests pass
+  - All tests pass (18 tests)
+
+- [x] 4. Implement Database Schema and Repository
+  - [x] 4.1 Create database migration for audit_logs table
+    - Create Alembic migration for audit_logs table with all fields
+    - Add indexes for timestamp, event_type, user_id, trace_id, resource
+    - Configure TimescaleDB hypertable for time-series optimization
+    - _Requirements: 1.5, 5.1, 5.2, 5.3, 5.4_
+  - [x] 4.2 Create retention policies table migration
+    - Create migration for audit_retention_policies table
+    - Insert default retention policies
+    - _Requirements: 8.1_
+  - [x] 4.3 Implement audit repository
+    - Create `src/core/audit/repository.py` with `AuditRepository`
+    - Implement create, query, and batch insert methods
+    - _Requirements: 1.1, 5.1, 5.2, 5.3, 5.4, 5.5_
+  - [x] 4.4 Write property test for log time ordering
+    - **Property 5: Log Time Ordering**
+    - **Validates: Requirements 1.5**
+
+- [x] 5. Implement Audit Service
+  - [x] 5.1 Implement core audit service
+    - Create `src/core/audit/service.py` with `AuditService`
+    - Implement record_operation, record_login, record_trade, record_system methods
+    - Integrate with trace context for automatic trace_id injection
+    - _Requirements: 1.1, 1.2, 1.3, 2.1, 2.2, 3.1, 3.2, 4.1, 4.2_
+  - [x] 5.2 Write property test for update operation snapshots
+    - **Property 3: Update Operation Snapshots**
+    - **Validates: Requirements 1.3**
+  - [x] 5.3 Write property test for successful login required fields
+    - **Property 6: Successful Login Required Fields**
+    - **Validates: Requirements 2.1**
+  - [x] 5.4 Write property test for failed login required fields
+    - **Property 7: Failed Login Required Fields**
+    - **Validates: Requirements 2.2**
+  - [x] 5.5 Implement suspicious login detection
+    - Add logic to detect multiple failed login attempts
+    - Mark suspicious logins with is_suspicious=true
+    - _Requirements: 2.4_
+  - [x] 5.6 Write property test for suspicious login detection
+    - **Property 8: Suspicious Login Detection**
+    - **Validates: Requirements 2.4**
+
+- [x] 6. Checkpoint - Ensure all tests pass
+  - All tests pass (37 tests)
+
+- [x] 7. Implement Query Engine
+  - [x] 7.1 Implement query service
+    - Create `src/core/audit/query.py` with `AuditQueryService`
+    - Implement multi-condition query with filtering
+    - Implement pagination with max 100 items per page
+    - _Requirements: 5.1, 5.2, 5.3, 5.4, 5.5_
+  - [x] 7.2 Write property test for time range query filtering
+    - **Property 11: Time Range Query Filtering**
+    - **Validates: Requirements 5.1**
+  - [x] 7.3 Write property test for user query filtering
+    - **Property 12: User Query Filtering**
+    - **Validates: Requirements 5.2**
+  - [x] 7.4 Write property test for resource type query filtering
+    - **Property 13: Resource Type Query Filtering**
+    - **Validates: Requirements 5.3**
+  - [x] 7.5 Write property test for operation type query filtering
+    - **Property 14: Operation Type Query Filtering**
+    - **Validates: Requirements 5.4**
+  - [x] 7.6 Write property test for pagination size limit
+    - **Property 15: Pagination Size Limit**
+    - **Validates: Requirements 5.5**
+  - [x] 7.7 Implement trace log query
+    - Add get_trace_logs method for querying by trace_id
+    - Return logs ordered by timestamp
+    - _Requirements: 6.3, 6.4_
+  - [x] 7.8 Write property test for trace query consistency
+    - **Property 18: Trace Query Consistency**
+    - **Validates: Requirements 6.3**
+  - [x] 7.9 Write property test for trace log ordering
+    - **Property 19: Trace Log Ordering**
+    - **Validates: Requirements 6.4**
+
+- [x] 8. Checkpoint - Ensure all tests pass
+  - All tests pass (46 tests)
+
+- [x] 9. Implement API Endpoints
+  - [x] 9.1 Create audit API schemas
+    - Create `src/api/schemas/audit.py` with request/response models
+    - Define `AuditLogResponse`, `AuditLogQueryRequest`, `AuditLogListResponse`, `TraceLogResponse`
+    - _Requirements: 5.1, 5.2, 5.3, 5.4, 5.5, 6.3_
+  - [x] 9.2 Implement audit API routes
+    - Create `src/api/routes/audit.py` with audit endpoints
+    - Implement GET /api/v1/audit/logs for querying logs
+    - Implement GET /api/v1/audit/logs/{log_id} for single log
+    - Implement GET /api/v1/audit/traces/{trace_id} for trace logs
+    - _Requirements: 5.1, 5.2, 5.3, 5.4, 5.5, 6.3_
+
+- [x] 10. Implement Export and Report
+  - [x] 10.1 Implement export service
+    - Create `src/core/audit/export.py` with `AuditExportService`
+    - Implement CSV and Excel export
+    - Implement async export for large datasets
+    - _Requirements: 7.1, 7.2_
+  - [x] 10.2 Implement data masking
+    - Create `src/core/audit/masking.py` with masking rules
+    - Implement sensitive field masking for exports
+    - _Requirements: 7.5_
+  - [x] 10.3 Write property test for sensitive data masking
+    - **Property 20: Sensitive Data Masking**
+    - **Validates: Requirements 7.5**
+  - [x] 10.4 Implement report generation
+    - Create `src/core/audit/report.py` with `AuditReportService`
+    - Implement PDF report generation with statistics
+    - _Requirements: 7.3, 7.4_
+  - [x] 10.5 Implement export API endpoints
+    - Add POST /api/v1/audit/export for export requests
+    - Add GET /api/v1/audit/export/{export_id} for download
+    - Add POST /api/v1/audit/reports for report generation
+    - _Requirements: 7.1, 7.2, 7.3, 7.4_
+
+- [x] 11. Checkpoint - Ensure all tests pass
+  - All tests pass (62 tests)
+
+- [x] 12. Implement Retention and Archive
+  - [x] 12.1 Implement retention policy service
+    - Create `src/core/audit/retention.py` with `RetentionPolicyService`
+    - Implement policy CRUD operations
+    - Implement retention enforcement logic
+    - _Requirements: 8.1, 8.2_
+  - [x] 12.2 Write property test for retention policy enforcement
+    - **Property 21: Retention Policy Enforcement**
+    - **Validates: Requirements 8.2**
+  - [x] 12.3 Implement archive service
+    - Create `src/core/audit/archive.py` with `ArchiveService`
+    - Implement log compression and cold storage upload
+    - Implement archive retrieval
+    - _Requirements: 8.3, 8.4_
+  - [x] 12.4 Implement retention API endpoints
+    - Add GET /api/v1/audit/retention-policies for listing policies
+    - Add PUT /api/v1/audit/retention-policies/{event_type} for updating
+    - _Requirements: 8.1_
+
+- [x] 13. Implement Audit Decorators and Helpers
+  - [x] 13.1 Create audit decorators
+    - Create `src/core/audit/decorators.py` with `@audit_operation` decorator
+    - Auto-capture operation details and record audit logs
+    - _Requirements: 1.1, 1.3_
+  - [x] 13.2 Create audit context manager
+    - Implement context manager for batch audit operations
+    - Support transaction-like audit logging
+    - _Requirements: 1.1_
+
+- [x] 14. Final Checkpoint - Ensure all tests pass
+  - All 62 tests pass
+

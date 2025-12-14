@@ -1,0 +1,131 @@
+# Alertmanager配置 / Alertmanager Configuration
+#
+# AI量化投资平台告警管理器配置
+# Alertmanager configuration for AI Quant Investment Platform
+
+# 全局配置 / Global configuration
+global:
+  # 解决超时时间 / Resolve timeout
+  resolve_timeout: 5m
+  
+  # SMTP配置 (邮件通知) / SMTP configuration (email notifications)
+  # 请根据实际情况配置 / Please configure according to your setup
+  # smtp_smarthost: 'smtp.example.com:587'
+  # smtp_from: 'alertmanager@example.com'
+  # smtp_auth_username: 'alertmanager@example.com'
+  # smtp_auth_password: 'password'
+  # smtp_require_tls: true
+
+# 路由配置 / Route configuration
+route:
+  # 默认接收器 / Default receiver
+  receiver: 'default-receiver'
+  
+  # 分组等待时间 / Group wait time
+  # 首次告警等待时间，用于聚合同组告警
+  # Wait time for first alert, used to aggregate alerts in same group
+  group_wait: 30s
+  
+  # 分组间隔 / Group interval
+  # 同组告警发送间隔
+  # Interval between alerts in same group
+  group_interval: 5m
+  
+  # 重复间隔 / Repeat interval
+  # 已发送告警的重复发送间隔
+  # Interval for repeating already sent alerts
+  repeat_interval: 4h
+  
+  # 分组依据 / Group by
+  group_by: ['alertname', 'severity', 'job']
+  
+  # 子路由 / Child routes
+  routes:
+    # 严重告警路由 / Critical alerts route
+    - match:
+        severity: critical
+      receiver: 'critical-receiver'
+      group_wait: 10s
+      repeat_interval: 1h
+      continue: true
+    
+    # 警告告警路由 / Warning alerts route
+    - match:
+        severity: warning
+      receiver: 'warning-receiver'
+      group_wait: 1m
+      repeat_interval: 4h
+    
+    # 数据管道告警路由 / Data pipeline alerts route
+    - match_re:
+        alertname: ^(DataPipelineFailure|DataStale)$
+      receiver: 'pipeline-receiver'
+      group_wait: 30s
+      repeat_interval: 2h
+    
+    # 模型服务告警路由 / Model service alerts route
+    - match_re:
+        alertname: ^Model.*$
+      receiver: 'model-receiver'
+      group_wait: 1m
+      repeat_interval: 2h
+
+# 抑制规则 / Inhibit rules
+# 当存在更高级别告警时，抑制低级别告警
+# Suppress lower severity alerts when higher severity alerts exist
+inhibit_rules:
+  # 严重告警抑制警告告警 / Critical alerts inhibit warning alerts
+  - source_match:
+      severity: 'critical'
+    target_match:
+      severity: 'warning'
+    equal: ['alertname', 'job', 'instance']
+
+# 接收器配置 / Receiver configurations
+receivers:
+  # 默认接收器 / Default receiver
+  - name: 'default-receiver'
+    # Webhook通知 / Webhook notification
+    webhook_configs:
+      - url: 'http://api:8000/api/v1/webhooks/alerts'
+        send_resolved: true
+        http_config:
+          basic_auth:
+            username: 'alertmanager'
+            password_file: '/etc/alertmanager/secrets/webhook_password'
+
+  # 严重告警接收器 / Critical alerts receiver
+  - name: 'critical-receiver'
+    # 邮件通知 / Email notification
+    # email_configs:
+    #   - to: 'oncall@example.com'
+    #     send_resolved: true
+    #     headers:
+    #       Subject: '[CRITICAL] {{ .GroupLabels.alertname }}'
+    
+    # Webhook通知 / Webhook notification
+    webhook_configs:
+      - url: 'http://api:8000/api/v1/webhooks/alerts/critical'
+        send_resolved: true
+
+  # 警告告警接收器 / Warning alerts receiver
+  - name: 'warning-receiver'
+    webhook_configs:
+      - url: 'http://api:8000/api/v1/webhooks/alerts/warning'
+        send_resolved: true
+
+  # 数据管道告警接收器 / Pipeline alerts receiver
+  - name: 'pipeline-receiver'
+    webhook_configs:
+      - url: 'http://api:8000/api/v1/webhooks/alerts/pipeline'
+        send_resolved: true
+
+  # 模型服务告警接收器 / Model service alerts receiver
+  - name: 'model-receiver'
+    webhook_configs:
+      - url: 'http://api:8000/api/v1/webhooks/alerts/model'
+        send_resolved: true
+
+# 模板配置 / Template configuration
+templates:
+  - '/etc/alertmanager/templates/*.tmpl'

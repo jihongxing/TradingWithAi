@@ -1,0 +1,341 @@
+# Implementation Plan
+
+## Multi-market Data Adapter and Cost Models
+
+- [x] 1. Set up project structure and core interfaces
+  - [x] 1.1 Create directory structure for multi-market adapter module
+    - Create `src/adapters/markets/` directory with `__init__.py`
+    - Create `src/services/market_service/` directory structure
+    - Create `src/services/cost_service/` directory structure
+    - _Requirements: 1.1, 5.1_
+  - [x] 1.2 Define core enums and data models
+    - Implement `MarketType`, `DataFrequency`, `FeeType`, `SlippageModelType`, `ImpactModelType` enums
+    - Implement `OHLCVBar`, `MarketDepth`, `SymbolInfo`, `TradingSession` dataclasses
+    - Implement `FeeStructure`, `CostModelConfig`, `CostEstimate` dataclasses
+    - _Requirements: 1.3, 3.1_
+  - [ ]* 1.3 Write property test for OHLCV data model validation
+    - **Property 1: Unified Interface Consistency**
+    - **Validates: Requirements 1.1, 1.3**
+  - [x] 1.4 Define abstract interfaces for all components
+    - Implement `MarketAdapterInterface` abstract class
+    - Implement `DataNormalizerInterface` abstract class
+    - Implement `CostModelInterface` abstract class
+    - Implement `MarketCalendarInterface` abstract class
+    - Implement `SymbolMapperInterface` abstract class
+    - _Requirements: 1.1, 2.1, 3.1, 6.1, 7.1_
+
+- [x] 2. Implement database schema and repositories
+  - [x] 2.1 Create Alembic migration for market adapter tables
+    - Create `market_adapters` table
+    - Create `symbol_mappings` table
+    - Create `cost_model_configs` table
+    - Create `market_calendars` table
+    - Create `data_quality_records` table
+    - Create `data_lineage` table
+    - _Requirements: 5.1, 7.1, 9.2, 10.1_
+  - [x] 2.2 Implement repository classes for data access
+    - Implement `MarketAdapterRepository`
+    - Implement `SymbolMappingRepository`
+    - Implement `CostModelRepository`
+    - Implement `MarketCalendarRepository`
+    - _Requirements: 5.1, 7.1, 9.2_
+  - [ ]* 2.3 Write unit tests for repository operations
+    - Test CRUD operations for all repositories
+    - Test query filters and pagination
+    - _Requirements: 5.1, 7.1_
+
+- [ ] 3. Checkpoint - Ensure all tests pass
+  - Ensure all tests pass, ask the user if questions arise.
+
+- [x] 4. Implement A股 (CN Stock) market adapter
+  - [x] 4.1 Implement CN Stock adapter with Qlib/Tushare integration
+    - Implement `CNStockAdapter` class extending `MarketAdapterInterface`
+    - Implement connection management with credential security
+    - Implement `fetch_ohlcv()` method with data transformation
+    - Implement `fetch_depth()` method for market depth
+    - Implement `get_symbol_info()` and `list_symbols()` methods
+    - _Requirements: 1.1, 1.2, 1.3, 5.2_
+  - [ ]* 4.2 Write property test for CN Stock adapter
+    - **Property 1: Unified Interface Consistency**
+    - **Validates: Requirements 1.1, 1.3**
+  - [x] 4.3 Implement failover mechanism for CN Stock adapter
+    - Configure primary and backup data sources
+    - Implement automatic failover on source failure
+    - _Requirements: 1.4_
+  - [ ]* 4.4 Write property test for failover behavior
+    - **Property 2: Failover Behavior**
+    - **Validates: Requirements 1.4**
+
+- [x] 5. Implement US Stock market adapter
+  - [x] 5.1 Implement US Stock adapter with Yahoo/Alpha Vantage integration
+    - Implement `USStockAdapter` class extending `MarketAdapterInterface`
+    - Implement connection management with API key security
+    - Implement `fetch_ohlcv()` method with data transformation
+    - Implement rate limiting per data source
+    - _Requirements: 1.1, 1.3, 5.2, 5.3_
+  - [ ]* 5.2 Write property test for rate limiting
+    - **Property 15: Rate Limiting Enforcement**
+    - **Validates: Requirements 5.3**
+
+- [x] 6. Implement Crypto market adapter
+  - [x] 6.1 Implement Crypto adapter with CCXT integration
+    - Implement `CryptoAdapter` class extending `MarketAdapterInterface`
+    - Implement multi-exchange support (Binance, etc.)
+    - Implement `fetch_ohlcv()` and `fetch_depth()` methods
+    - _Requirements: 1.1, 1.3, 1.5_
+  - [ ]* 6.2 Write unit tests for Crypto adapter
+    - Test connection to multiple exchanges
+    - Test data format consistency
+    - _Requirements: 1.1, 1.3_
+
+- [ ] 7. Checkpoint - Ensure all tests pass
+  - Ensure all tests pass, ask the user if questions arise.
+
+- [x] 8. Implement Data Normalizer service
+  - [x] 8.1 Implement timezone normalization
+    - Implement UTC conversion for all market data
+    - Handle daylight saving time transitions
+    - _Requirements: 2.1_
+  - [ ]* 8.2 Write property test for timezone normalization
+    - **Property 3: Data Normalization Consistency**
+    - **Validates: Requirements 2.1, 2.2, 2.3**
+  - [x] 8.3 Implement currency conversion
+    - Integrate exchange rate service
+    - Implement price conversion for cross-market analysis
+    - _Requirements: 2.2_
+  - [x] 8.4 Implement volume standardization
+    - Convert to standard units per market type
+    - Handle lot size differences
+    - _Requirements: 2.3_
+  - [x] 8.5 Implement missing value handling
+    - Implement forward fill strategy
+    - Implement interpolation strategy
+    - Implement NaN marking strategy
+    - _Requirements: 2.4_
+  - [ ]* 8.6 Write property test for missing value handling
+    - **Property 4: Missing Value Handling**
+    - **Validates: Requirements 2.4**
+  - [x] 8.7 Implement outlier detection
+    - Implement z-score based detection
+    - Implement configurable thresholds
+    - _Requirements: 2.5_
+  - [ ]* 8.8 Write property test for outlier detection
+    - **Property 5: Outlier Detection Consistency**
+    - **Validates: Requirements 2.5**
+
+- [x] 9. Implement Cost Model service
+  - [x] 9.1 Implement commission calculator
+    - Implement fixed fee calculation
+    - Implement percentage fee calculation
+    - Implement tiered fee calculation
+    - Implement per-share fee calculation
+    - _Requirements: 3.2_
+  - [ ]* 9.2 Write property test for commission calculation
+    - **Property 7: Commission Calculation Correctness**
+    - **Validates: Requirements 3.2**
+  - [x] 9.3 Implement slippage models
+    - Implement fixed slippage model
+    - Implement linear slippage model
+    - Implement square-root slippage model
+    - _Requirements: 3.3_
+  - [ ]* 9.4 Write property test for slippage monotonicity
+    - **Property 8: Slippage Model Monotonicity**
+    - **Validates: Requirements 3.3**
+  - [x] 9.5 Implement market impact models
+    - Implement linear impact model
+    - Implement square-root impact model
+    - Implement Almgren-Chriss model
+    - _Requirements: 3.4_
+  - [ ]* 9.6 Write property test for impact model behavior
+    - **Property 9: Impact Model Behavior**
+    - **Validates: Requirements 3.4**
+  - [x] 9.7 Implement total cost estimation
+    - Combine commission, slippage, and impact
+    - Implement cost breakdown by component
+    - Generate warnings for large orders
+    - _Requirements: 3.1, 4.3_
+  - [ ]* 9.8 Write property test for cost calculation completeness
+    - **Property 6: Cost Calculation Completeness**
+    - **Validates: Requirements 3.1**
+
+- [ ] 10. Checkpoint - Ensure all tests pass
+  - Ensure all tests pass, ask the user if questions arise.
+
+- [x] 11. Implement default cost model templates
+  - [x] 11.1 Create default templates for each market
+    - Implement CN Stock default cost model
+    - Implement US Stock default cost model
+    - Implement Crypto default cost model
+    - _Requirements: 3.5_
+  - [ ]* 11.2 Write property test for default template application
+    - **Property 10: Default Template Application**
+    - **Validates: Requirements 3.5**
+
+- [x] 12. Implement Market Calendar service
+  - [x] 12.1 Implement trading day queries
+    - Implement `is_trading_day()` method
+    - Implement `get_trading_days()` method
+    - Load calendar data for CN/US/Crypto markets
+    - _Requirements: 6.1_
+  - [x] 12.2 Implement trading session queries
+    - Implement `get_sessions()` method
+    - Support pre-market, regular, after-hours sessions
+    - _Requirements: 6.2_
+  - [x] 12.3 Implement holiday management
+    - Implement `get_holidays()` method
+    - Support early close days
+    - _Requirements: 6.3_
+  - [x] 12.4 Implement timezone handling
+    - Convert between market local time and UTC
+    - Handle daylight saving transitions
+    - _Requirements: 6.4_
+  - [ ]* 12.5 Write property test for timezone conversion
+    - **Property 16: Timezone Conversion Correctness**
+    - **Validates: Requirements 6.4**
+
+- [x] 13. Implement Symbol Mapper service
+  - [x] 13.1 Implement symbol mapping CRUD
+    - Implement `register_mapping()` method
+    - Implement `to_external()` and `to_internal()` methods
+    - _Requirements: 7.1_
+  - [ ]* 13.2 Write property test for symbol mapping round-trip
+    - **Property 17: Symbol Mapping Round-Trip**
+    - **Validates: Requirements 7.1**
+  - [x] 13.3 Implement disambiguation for multi-listed symbols
+    - Support exchange-based disambiguation
+    - Support market-based disambiguation
+    - _Requirements: 7.2_
+  - [x] 13.4 Implement fuzzy matching for ambiguous queries
+    - Return all matches with confidence scores
+    - Flag uncertain mappings for review
+    - _Requirements: 7.3, 7.4_
+  - [ ]* 13.5 Write property test for ambiguous mapping
+    - **Property 18: Ambiguous Mapping Completeness**
+    - **Validates: Requirements 7.3**
+
+- [ ] 14. Checkpoint - Ensure all tests pass
+  - Ensure all tests pass, ask the user if questions arise.
+
+- [x] 15. Implement Data Quality Monitor service
+  - [x] 15.1 Implement quality check methods
+    - Implement completeness check
+    - Implement consistency check
+    - Implement timeliness check
+    - Calculate overall quality score
+    - _Requirements: 8.1_
+  - [ ]* 15.2 Write property test for quality check completeness
+    - **Property 19: Quality Check Completeness**
+    - **Validates: Requirements 8.1**
+  - [x] 15.3 Implement freshness monitoring
+    - Implement `check_freshness()` method
+    - Configure freshness thresholds per market
+    - _Requirements: 8.2_
+  - [ ]* 15.4 Write property test for freshness alert triggering
+    - **Property 20: Freshness Alert Triggering**
+    - **Validates: Requirements 8.2**
+  - [x] 15.5 Implement alert triggering
+    - Trigger alerts on quality threshold breach
+    - Notify designated personnel
+    - _Requirements: 8.3_
+  - [x] 15.6 Implement quality history and reporting
+    - Store quality records
+    - Generate trend analysis
+    - _Requirements: 8.4_
+
+- [x] 16. Implement custom cost model management
+  - [x] 16.1 Implement cost model CRUD with validation
+    - Validate parameter ranges
+    - Check parameter consistency
+    - _Requirements: 9.1_
+  - [x] 16.2 Implement cost model versioning
+    - Auto-increment version on save
+    - Maintain version history
+    - _Requirements: 9.2_
+  - [ ]* 16.3 Write property test for cost model versioning
+    - **Property 21: Cost Model Versioning**
+    - **Validates: Requirements 9.2**
+  - [x] 16.4 Implement cost model comparison
+    - Run parallel simulations
+    - Display comparative results
+    - _Requirements: 9.3_
+  - [x] 16.5 Implement sanity checking for unrealistic results
+    - Detect extreme cost estimates
+    - Generate warnings
+    - _Requirements: 9.4_
+
+- [x] 17. Implement Data Lineage and Audit service
+  - [x] 17.1 Implement data lineage tracking
+    - Record source, timestamp, transformations
+    - Track consumption
+    - _Requirements: 10.1_
+  - [ ]* 17.2 Write property test for audit trail completeness
+    - **Property 22: Audit Trail Completeness**
+    - **Validates: Requirements 10.1, 10.4**
+  - [x] 17.3 Implement lineage query
+    - Return complete provenance chain
+    - Support filtering by symbol, time range
+    - _Requirements: 10.2_
+  - [ ]* 17.4 Write property test for lineage chain integrity
+    - **Property 23: Lineage Chain Integrity**
+    - **Validates: Requirements 10.2**
+  - [x] 17.5 Implement audit export
+    - Export to CSV format
+    - Export to JSON format
+    - _Requirements: 10.3_
+  - [x] 17.6 Implement change tracking
+    - Record all data modifications
+    - Maintain audit trail
+    - _Requirements: 10.4_
+
+- [ ] 18. Checkpoint - Ensure all tests pass
+  - Ensure all tests pass, ask the user if questions arise.
+
+- [x] 19. Implement REST API endpoints
+  - [x] 19.1 Implement market data API endpoints
+    - `GET /api/v1/markets/` - List available markets
+    - `GET /api/v1/markets/{market}/symbols` - List symbols
+    - `GET /api/v1/markets/{market}/ohlcv/{symbol}` - Get OHLCV data
+    - `GET /api/v1/markets/{market}/depth/{symbol}` - Get market depth
+    - _Requirements: 1.1, 1.3_
+  - [x] 19.2 Implement cost estimation API endpoints
+    - `POST /api/v1/costs/estimate` - Estimate transaction cost
+    - `GET /api/v1/costs/models` - List cost models
+    - `POST /api/v1/costs/models` - Create custom cost model
+    - `POST /api/v1/costs/compare` - Compare cost models
+    - _Requirements: 3.1, 4.1, 9.1, 9.3_
+  - [x] 19.3 Implement calendar API endpoints
+    - `GET /api/v1/calendars/{market}/trading-days` - Get trading days
+    - `GET /api/v1/calendars/{market}/sessions` - Get trading sessions
+    - `GET /api/v1/calendars/{market}/holidays` - Get holidays
+    - _Requirements: 6.1, 6.2, 6.3_
+  - [x] 19.4 Implement quality monitoring API endpoints
+    - `GET /api/v1/quality/{symbol}` - Get quality report
+    - `GET /api/v1/quality/{symbol}/history` - Get quality history
+    - _Requirements: 8.1, 8.4_
+  - [x] 19.5 Implement lineage API endpoints
+    - `GET /api/v1/lineage/{symbol}` - Get data lineage
+    - `GET /api/v1/lineage/export` - Export audit data
+    - _Requirements: 10.2, 10.3_
+  - [ ]* 19.6 Write integration tests for API endpoints
+    - Test all endpoints with valid/invalid inputs
+    - Test error handling and response formats
+    - _Requirements: 1.1, 3.1, 6.1, 8.1, 10.2_
+
+- [x] 20. Implement health monitoring and metrics
+  - [x] 20.1 Implement health check endpoints
+    - `GET /health` - Overall health status
+    - `GET /health/adapters` - Adapter health status
+    - _Requirements: 5.4_
+  - [x] 20.2 Implement Prometheus metrics
+    - Data fetch latency metrics
+    - Cost estimation latency metrics
+    - Error rate metrics
+    - Data quality metrics
+    - _Requirements: 5.4, 8.1_
+  - [ ]* 20.3 Write unit tests for health monitoring
+    - Test health check responses
+    - Test metrics collection
+    - _Requirements: 5.4_
+
+- [ ] 21. Final Checkpoint - Ensure all tests pass
+  - Ensure all tests pass, ask the user if questions arise.

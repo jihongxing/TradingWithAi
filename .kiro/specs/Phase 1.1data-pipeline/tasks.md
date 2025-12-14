@@ -1,0 +1,160 @@
+# Implementation Plan - Data Pipeline
+
+- [x] 1. Set up project structure and core interfaces
+  - [x] 1.1 Create directory structure for data_service, adapters/data, pipelines/airflow
+    - Create folders following project-structure.md steering
+    - Add __init__.py files
+    - _Requirements: 1.1_
+  - [x] 1.2 Define DataSourceAdapter abstract interface
+    - Create `src/adapters/data/base.py` with ABC
+    - Define fetch_market_data, fetch_symbols, test_connection methods
+    - Add type hints and bilingual docstrings
+    - _Requirements: 1.1, 1.2_
+  - [x] 1.3 Define core data models (Pydantic)
+    - Create MarketData, DataSourceConfig, DataVersion, PipelineStatus in `src/services/data_service/models.py`
+    - Follow api-standards.md for schema design
+    - _Requirements: 1.2, 3.4_
+  - [x] 1.4 Define custom exceptions
+    - Create exception hierarchy in `src/services/data_service/exceptions.py`
+    - DataPipelineError, DataSourceConnectionError, DataValidationError, DataQualityError
+    - _Requirements: 1.5, 2.4_
+
+- [x] 2. Implement data source adapters
+  - [x] 2.1 Implement adapter registry
+    - Create `src/adapters/data/registry.py`
+    - Support dynamic adapter loading by source_type
+    - _Requirements: 1.1_
+  - [x] 2.2 Write property test for adapter loading
+    - **Property 1: Adapter Loading Consistency**
+    - **Validates: Requirements 1.1**
+  - [x] 2.3 Implement QlibDataAdapter
+    - Create `src/adapters/data/qlib_adapter.py`
+    - Implement fetch_market_data with column normalization ($close → close)
+    - Implement fetch_symbols
+    - Add retry logic with exponential backoff
+    - _Requirements: 1.1, 1.3, 1.5_
+  - [x] 2.4 Implement OpenBBDataAdapter
+    - Create `src/adapters/data/openbb_adapter.py`
+    - Implement fetch_market_data with column normalization (Close → close)
+    - Implement fetch_symbols
+    - Add retry logic with exponential backoff
+    - _Requirements: 1.1, 1.4, 1.5_
+  - [x] 2.5 Write property test for data format normalization
+    - **Property 2: Data Format Normalization**
+    - **Validates: Requirements 1.2, 1.3, 1.4**
+  - [x] 2.6 Write property test for retry behavior
+    - **Property 3: Retry Behavior on Failure**
+    - **Validates: Requirements 1.5**
+
+- [x] 3. Implement data cleaning service
+  - [x] 3.1 Implement DataCleaningService
+    - Create `src/services/data_service/cleaning.py`
+    - Implement fill_missing_values (forward-fill)
+    - Implement detect_anomalies (price jump > 10%)
+    - Implement normalize_timestamps (to UTC)
+    - Implement validate_quality
+    - _Requirements: 2.1, 2.2, 2.3, 2.4, 2.5_
+  - [x] 3.2 Write property test for missing value handling
+    - **Property 4: Missing Value Handling**
+    - **Validates: Requirements 2.1**
+  - [x] 3.3 Write property test for anomaly detection
+    - **Property 5: Anomaly Detection Accuracy**
+    - **Validates: Requirements 2.2**
+  - [x] 3.4 Write property test for timestamp normalization
+    - **Property 6: Timestamp Normalization**
+    - **Validates: Requirements 2.3**
+
+- [x] 4. Checkpoint - Ensure all tests pass
+  - All 121 tests pass
+
+- [x] 5. Implement data version service
+  - [x] 5.1 Implement DataVersionService
+    - Create `src/services/data_service/versioning.py`
+    - Implement create_version (DVC add + commit)
+    - Implement checkout_version (DVC checkout)
+    - Implement list_versions
+    - Implement get_version_metadata
+    - Store data in Parquet format
+    - _Requirements: 3.1, 3.2, 3.3, 3.4, 3.5_
+  - [x] 5.2 Write property test for version round-trip
+    - **Property 7: Version Round-Trip Consistency**
+    - **Validates: Requirements 3.2**
+  - [x] 5.3 Write property test for version metadata
+    - **Property 8: Version Metadata Completeness**
+    - **Validates: Requirements 3.4, 3.5**
+
+
+- [x] 6. Implement data pipeline service
+  - [x] 6.1 Implement DataPipelineService
+    - Create `src/services/data_service/service.py`
+    - Implement run_pipeline (orchestrate fetch → clean → version)
+    - Implement get_data (with optional version)
+    - Implement incremental fetch logic
+    - Ensure idempotency
+    - _Requirements: 4.2, 4.3, 4.5_
+  - [x] 6.2 Write property test for pipeline idempotency
+    - **Property 9: Pipeline Idempotency**
+    - **Validates: Requirements 4.5**
+  - [x] 6.3 Write property test for incremental fetch
+    - **Property 10: Incremental Fetch Correctness**
+    - **Validates: Requirements 4.2**
+
+- [x] 7. Implement data source configuration
+  - [x] 7.1 Implement DataSourceConfigService
+    - Create configuration CRUD operations
+    - Implement add_source with validation and connectivity test
+    - Implement enable/disable source
+    - Implement list_sources
+    - _Requirements: 5.1, 5.2, 5.3, 5.4, 5.5_
+  - [x] 7.2 Write property test for configuration persistence
+    - **Property 11: Data Source Configuration Persistence**
+    - **Validates: Requirements 5.2**
+
+- [x] 8. Implement symbol registry
+  - [x] 8.1 Implement SymbolRegistryService
+    - Create symbol fetch and storage logic
+    - Implement detect_changes (new IPO, delisting)
+    - Implement query_symbols with grouping
+    - Store symbol metadata
+    - _Requirements: 6.1, 6.2, 6.3, 6.4, 6.5_
+  - [x] 8.2 Write property test for symbol registry
+    - **Property 12: Symbol Registry Consistency**
+    - **Validates: Requirements 6.3, 6.4**
+
+- [x] 9. Checkpoint - Ensure all tests pass
+  - All 121 tests pass
+
+- [x] 10. Implement API endpoints
+  - [x] 10.1 Create data API routes
+    - Create `src/api/routes/data.py`
+    - GET /api/v1/data/symbols - list symbols
+    - GET /api/v1/data/symbols/{symbol}/ohlcv - get OHLCV data
+    - GET /api/v1/data/versions - list data versions
+    - GET /api/v1/data/pipeline/status - get pipeline status
+    - POST /api/v1/data/sources - add data source
+    - GET /api/v1/data/sources - list data sources
+    - _Requirements: 5.5, 6.3, 7.1, 7.2, 7.3, 7.4_
+  - [x] 10.2 Write API integration tests
+    - Test all endpoints with mock data
+    - Verify response format follows api-standards.md
+
+- [x] 11. Implement Airflow DAG
+  - [x] 11.1 Create data pipeline DAG
+    - Create `src/pipelines/airflow/dags/data_pipeline_dag.py`
+    - Define daily schedule (after market close)
+    - Implement task: fetch_data
+    - Implement task: clean_data
+    - Implement task: version_data
+    - Implement task: notify_completion
+    - Add checkpoint/retry logic
+    - _Requirements: 4.1, 4.3, 4.4_
+
+- [x] 12. Implement monitoring
+  - [x] 12.1 Add Prometheus metrics
+    - Create metrics: data_freshness_seconds, data_pipeline_duration_seconds
+    - Create metrics: data_missing_rate, data_anomaly_rate
+    - Expose /metrics endpoint
+    - _Requirements: 7.4_
+
+- [x] 13. Final Checkpoint - Ensure all tests pass
+  - All 121 tests pass

@@ -1,0 +1,165 @@
+# =============================================================================
+# Promtail配置文件 / Promtail Configuration File
+# 
+# Promtail是Loki的日志收集代理
+# Promtail is the log collection agent for Loki
+# =============================================================================
+
+# 服务器配置 / Server configuration
+server:
+  http_listen_port: 9080
+  grpc_listen_port: 0
+
+# 位置配置 / Positions configuration
+# 记录已读取的日志位置 / Records the position of read logs
+positions:
+  filename: /tmp/positions.yaml
+
+# 客户端配置 / Client configuration
+clients:
+  - url: http://loki:3100/loki/api/v1/push
+    tenant_id: quant-platform
+    batchwait: 1s
+    batchsize: 1048576
+    timeout: 10s
+
+# 抓取配置 / Scrape configuration
+scrape_configs:
+  # FastAPI应用日志 / FastAPI application logs
+  - job_name: fastapi
+    static_configs:
+      - targets:
+          - localhost
+        labels:
+          job: fastapi
+          app: quant-platform
+          __path__: /var/log/quant-platform/*.log
+    pipeline_stages:
+      - json:
+          expressions:
+            level: level
+            message: message
+            timestamp: timestamp
+            request_id: request_id
+            user_id: user_id
+            module: module
+      - labels:
+          level:
+          module:
+          request_id:
+      - timestamp:
+          source: timestamp
+          format: RFC3339Nano
+
+  # Docker容器日志 / Docker container logs
+  - job_name: docker
+    docker_sd_configs:
+      - host: unix:///var/run/docker.sock
+        refresh_interval: 5s
+    relabel_configs:
+      - source_labels: ['__meta_docker_container_name']
+        regex: '/(.*)'
+        target_label: 'container'
+      - source_labels: ['__meta_docker_container_log_stream']
+        target_label: 'logstream'
+      - source_labels: ['__meta_docker_container_label_com_docker_compose_service']
+        target_label: 'service'
+    pipeline_stages:
+      - json:
+          expressions:
+            level: level
+            message: msg
+            timestamp: time
+      - labels:
+          level:
+
+  # 系统日志 / System logs
+  - job_name: system
+    static_configs:
+      - targets:
+          - localhost
+        labels:
+          job: system
+          __path__: /var/log/syslog
+    pipeline_stages:
+      - regex:
+          expression: '^(?P<timestamp>\w+\s+\d+\s+\d+:\d+:\d+)\s+(?P<host>\S+)\s+(?P<process>\S+):\s+(?P<message>.*)$'
+      - labels:
+          host:
+          process:
+      - timestamp:
+          source: timestamp
+          format: Jan _2 15:04:05
+
+  # Airflow日志 / Airflow logs
+  - job_name: airflow
+    static_configs:
+      - targets:
+          - localhost
+        labels:
+          job: airflow
+          app: quant-platform
+          __path__: /var/log/airflow/**/*.log
+    pipeline_stages:
+      - multiline:
+          firstline: '^\[\d{4}-\d{2}-\d{2}'
+          max_wait_time: 3s
+      - regex:
+          expression: '^\[(?P<timestamp>\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}:\d{2}[^\]]*)\]\s*\{(?P<module>[^}]+)\}\s*(?P<level>\w+)\s*-\s*(?P<message>.*)$'
+      - labels:
+          level:
+          module:
+      - timestamp:
+          source: timestamp
+          format: '2006-01-02T15:04:05.000000'
+
+  # 策略执行日志 / Strategy execution logs
+  - job_name: strategy
+    static_configs:
+      - targets:
+          - localhost
+        labels:
+          job: strategy
+          app: quant-platform
+          __path__: /var/log/quant-platform/strategies/**/*.log
+    pipeline_stages:
+      - json:
+          expressions:
+            level: level
+            strategy_id: strategy_id
+            symbol: symbol
+            action: action
+            timestamp: timestamp
+      - labels:
+          level:
+          strategy_id:
+          symbol:
+          action:
+      - timestamp:
+          source: timestamp
+          format: RFC3339Nano
+
+  # 回测日志 / Backtest logs
+  - job_name: backtest
+    static_configs:
+      - targets:
+          - localhost
+        labels:
+          job: backtest
+          app: quant-platform
+          __path__: /var/log/quant-platform/backtests/**/*.log
+    pipeline_stages:
+      - json:
+          expressions:
+            level: level
+            backtest_id: backtest_id
+            strategy_id: strategy_id
+            progress: progress
+            timestamp: timestamp
+      - labels:
+          level:
+          backtest_id:
+          strategy_id:
+      - timestamp:
+          source: timestamp
+          format: RFC3339Nano

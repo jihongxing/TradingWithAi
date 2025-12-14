@@ -1,0 +1,244 @@
+# Implementation Plan
+
+## Overview
+
+本实现计划将核心组件集成分为四个主要部分：Kronos适配器、RD-Agent服务、Vault客户端和代码沙箱。每个部分按照依赖关系顺序实现，确保增量构建和早期验证。
+
+---
+
+- [x] 1. Set up project structure and core interfaces
+  - Create directory structure for adapters/models, services, and security components
+  - Define base interfaces and abstract classes
+  - Set up testing framework with Hypothesis
+  - _Requirements: 1.1, 2.1, 5.1, 7.1_
+
+- [x] 2. Implement K-Line Tokenizer
+  - [x] 2.1 Create KLineTokenizer class with fit/tokenize/detokenize methods
+    - Implement price and volume binning logic
+    - Support configurable vocabulary size
+    - _Requirements: 1.2_
+  - [x] 2.2 Write property test for tokenizer round-trip
+    - **Property 1: Kronos Prediction Pipeline Consistency (tokenization part)**
+    - **Validates: Requirements 1.2**
+  - [x] 2.3 Write unit tests for KLineTokenizer
+    - Test edge cases: empty data, single bar, extreme values
+    - _Requirements: 1.2_
+
+- [x] 3. Implement Kronos Adapter
+  - [x] 3.1 Create KronosAdapter class implementing KronosAdapterInterface
+    - Integrate with KLineTokenizer for data preprocessing
+    - Implement prediction method with timeout handling
+    - _Requirements: 1.1, 1.3_
+  - [x] 3.2 Implement model version management
+    - Register models with MLflow integration
+    - Load specific model versions
+    - _Requirements: 2.1, 2.2_
+  - [x] 3.3 Implement low confidence signal flagging
+    - Configure threshold from settings
+    - Flag signals below threshold
+    - _Requirements: 1.4_
+  - [x] 3.4 Implement model comparison functionality
+    - Run predictions on test dataset
+    - Calculate and return comparative metrics
+    - _Requirements: 2.3_
+  - [x] 3.5 Write property test for prediction consistency
+    - **Property 1: Kronos Prediction Pipeline Consistency**
+    - **Validates: Requirements 1.1, 1.2, 1.3**
+  - [x] 3.6 Write property test for low confidence flagging
+    - **Property 2: Low Confidence Signal Flagging**
+    - **Validates: Requirements 1.4**
+  - [x] 3.7 Write property test for model round-trip
+    - **Property 3: Model Registration and Retrieval Round-Trip**
+    - **Validates: Requirements 2.1, 2.2**
+
+- [x] 4. Checkpoint - Ensure all Kronos tests pass
+  - All Kronos tests pass (24 property tests + 15 unit tests)
+
+
+- [x] 5. Implement Vault Client
+  - [x] 5.1 Create VaultClient class implementing VaultClientInterface
+    - Implement HashiCorp Vault connection and authentication
+    - Handle connection failures with caching fallback
+    - _Requirements: 5.1, 5.5_
+  - [x] 5.2 Implement secret storage and retrieval
+    - Encrypt and store secrets in appropriate engine
+    - Retrieve secrets with version support
+    - _Requirements: 5.1, 5.2_
+  - [x] 5.3 Implement secret rotation
+    - Update secrets and notify dependent services
+    - _Requirements: 5.4_
+  - [x] 5.4 Implement RBAC policy enforcement
+    - Separate platform and user secret paths
+    - Enforce access control based on user roles
+    - _Requirements: 6.1, 6.2, 6.3, 6.4_
+  - [x] 5.5 Implement access revocation
+    - Invalidate user tokens on access revocation
+    - _Requirements: 6.5_
+  - [x] 5.6 Implement audit logging for secret access
+    - Log all access events with required fields
+    - _Requirements: 5.3, 10.1_
+  - [x] 5.7 Write property test for secret round-trip
+    - **Property 7: Secret Storage and Retrieval Round-Trip**
+    - **Validates: Requirements 5.1, 5.2**
+  - [x] 5.8 Write property test for audit completeness
+    - **Property 8: Secret Access Audit Completeness**
+    - **Validates: Requirements 5.3, 10.1**
+  - [x] 5.9 Write property test for RBAC enforcement
+    - **Property 9: RBAC Policy Enforcement**
+    - **Validates: Requirements 6.2, 6.3, 6.4**
+
+- [x] 6. Checkpoint - Ensure all Vault tests pass
+  - All Vault tests pass (5 property tests)
+
+- [x] 7. Implement Code Sandbox - Static Analysis
+  - [x] 7.1 Create StaticAnalyzer class
+    - Implement AST-based code analysis
+    - Define dangerous pattern detection rules
+    - _Requirements: 7.1, 7.2_
+  - [x] 7.2 Implement dangerous pattern detection
+    - Detect os.system, eval, exec, subprocess
+    - Detect network access attempts
+    - Detect unauthorized file system access
+    - _Requirements: 7.2, 7.3, 7.4_
+  - [x] 7.3 Implement security report generation
+    - Generate detailed findings with severity and location
+    - _Requirements: 7.5_
+  - [x] 7.4 Write property test for dangerous pattern detection
+    - **Property 10: Static Analysis Dangerous Pattern Detection**
+    - **Validates: Requirements 7.1, 7.2, 7.3, 7.4, 7.5**
+
+- [x] 8. Implement Code Sandbox - Runtime Isolation
+  - [x] 8.1 Create CodeSandbox class implementing CodeSandboxInterface
+    - Integrate with Docker for container management
+    - _Requirements: 8.1_
+  - [x] 8.2 Implement resource limit enforcement
+    - Configure CPU, memory, and time limits
+    - _Requirements: 8.2_
+  - [x] 8.3 Implement network isolation
+    - Block network access in containers
+    - Log blocked attempts
+    - _Requirements: 8.3_
+  - [x] 8.4 Implement timeout handling
+    - Terminate containers exceeding time limit
+    - Return timeout error
+    - _Requirements: 8.4_
+  - [x] 8.5 Implement container cleanup
+    - Destroy containers after execution
+    - Clean up temporary files
+    - _Requirements: 8.5_
+  - [x] 8.6 Implement sandbox metrics and status
+    - Expose active containers, resource utilization, queue depth
+    - _Requirements: 9.1, 9.4_
+  - [x] 8.7 Implement code execution audit logging
+    - Log user, code hash, result, resource usage
+    - _Requirements: 10.2_
+  - [x] 8.8 Write property test for runtime isolation
+    - **Property 11: Runtime Isolation Enforcement**
+    - **Validates: Requirements 8.1, 8.2, 8.3, 8.4, 8.5**
+  - [x] 8.9 Write property test for sandbox metrics
+    - **Property 12: Sandbox Metrics Availability**
+    - **Validates: Requirements 9.1, 9.4**
+  - [x] 8.10 Write property test for execution audit
+    - **Property 13: Code Execution Audit Completeness**
+    - **Validates: Requirements 10.2**
+
+- [x] 9. Checkpoint - Ensure all Sandbox tests pass
+  - All Sandbox tests pass (14 property tests)
+
+
+- [x] 10. Implement RD-Agent Service
+  - [x] 10.1 Create RDAgentService class implementing RDAgentInterface
+    - Set up AutoML pipeline structure
+    - _Requirements: 3.1_
+  - [x] 10.2 Implement data preprocessing step
+    - Fetch data by version
+    - Apply preprocessing transformations
+    - _Requirements: 3.1_
+  - [x] 10.3 Implement hyperparameter search
+    - Integrate Bayesian optimization
+    - Configure parameter space exploration
+    - _Requirements: 3.2_
+  - [x] 10.4 Implement MLflow logging integration
+    - Log metrics, parameters, and artifacts
+    - _Requirements: 3.3_
+  - [x] 10.5 Implement best model registration
+    - Compare models and register best performer
+    - _Requirements: 3.4_
+  - [x] 10.6 Implement scheduled retraining
+    - Create Airflow DAG from configuration
+    - Handle retraining triggers
+    - _Requirements: 4.1, 4.2_
+  - [x] 10.7 Implement model comparison after retraining
+    - Compare new model with production
+    - Generate performance report
+    - _Requirements: 4.3_
+  - [x] 10.8 Implement notification for model promotion
+    - Notify user when new model outperforms
+    - _Requirements: 4.4_
+  - [x] 10.9 Write property test for AutoML pipeline
+    - **Property 5: AutoML Pipeline Completeness**
+    - **Validates: Requirements 3.1, 3.2, 3.3, 3.4**
+  - [x] 10.10 Write property test for scheduled retraining
+    - **Property 6: Scheduled Retraining DAG Creation**
+    - **Validates: Requirements 4.1, 4.2, 4.3, 4.4**
+
+- [x] 11. Checkpoint - Ensure all RD-Agent tests pass
+  - All RD-Agent tests pass (12 property tests)
+
+- [x] 12. Implement Audit Log System
+  - [x] 12.1 Create database tables for audit logs
+    - Create secret_audit_logs table
+    - Create code_execution_logs table
+    - _Requirements: 10.1, 10.2_
+  - [x] 12.2 Implement audit log query API
+    - Support filtering by user, time range, operation type
+    - _Requirements: 10.3_
+  - [x] 12.3 Implement audit log export
+    - Generate CSV and JSON format exports
+    - _Requirements: 10.4_
+  - [x] 12.4 Implement log retention and archival
+    - Archive logs to cold storage before deletion
+    - _Requirements: 10.5_
+  - [x] 12.5 Write property test for audit filtering and export
+    - **Property 14: Audit Log Filtering and Export**
+    - **Validates: Requirements 10.3, 10.4**
+
+- [x] 13. Implement API Endpoints
+  - [x] 13.1 Create Kronos prediction API endpoints
+    - POST /api/v1/kronos/predict
+    - GET /api/v1/kronos/models
+    - POST /api/v1/kronos/models/{version}/compare
+    - _Requirements: 1.1, 2.1, 2.3_
+  - [x] 13.2 Create RD-Agent API endpoints
+    - POST /api/v1/rdagent/pipelines
+    - GET /api/v1/rdagent/pipelines/{id}/status
+    - POST /api/v1/rdagent/schedules
+    - _Requirements: 3.1, 4.1_
+  - [x] 13.3 Create Sandbox API endpoints
+    - POST /api/v1/sandbox/analyze
+    - POST /api/v1/sandbox/execute
+    - GET /api/v1/sandbox/status
+    - _Requirements: 7.1, 8.1, 9.4_
+  - [x] 13.4 Create Audit API endpoints
+    - GET /api/v1/audit/secrets
+    - GET /api/v1/audit/executions
+    - POST /api/v1/audit/export
+    - _Requirements: 10.3, 10.4_
+
+- [x] 14. Integration and Documentation
+  - [x] 14.1 Create Docker Compose configuration for Vault
+    - Add HashiCorp Vault service
+    - Configure secret engines
+    - _Requirements: 5.1_
+  - [x] 14.2 Create Dockerfile for sandbox containers
+    - Define base image with Python runtime
+    - Configure resource limits
+    - _Requirements: 8.1, 8.2_
+  - [x] 14.3 Update API documentation
+    - API routes registered in src/api/routes/__init__.py
+    - _Requirements: All_
+
+- [x] 15. Final Checkpoint - Ensure all tests pass
+  - All property tests pass (46 tests)
+  - All unit tests pass (15 tests)
+  - Total: 61 tests passing

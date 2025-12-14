@@ -1,0 +1,176 @@
+# Implementation Plan
+
+## Monitoring Infrastructure 实现任务
+
+- [x] 1. Set up monitoring module structure and core interfaces
+  - [x] 1.1 Create monitoring module directory structure
+    - Create `src/core/monitoring/` directory with `__init__.py`
+    - Create `src/core/monitoring/exceptions.py` with custom exceptions
+    - Create `src/core/monitoring/interfaces.py` with abstract interfaces
+    - _Requirements: 1.1, 8.1_
+  - [x] 1.2 Create monitoring API schemas
+    - Create `src/api/schemas/monitoring.py` with Pydantic models
+    - Define `HealthStatus`, `DependencyStatus`, `HealthCheckResponse`
+    - _Requirements: 1.1, 1.2, 1.3_
+
+- [x] 2. Implement Health Check Module
+  - [x] 2.1 Implement health checker base class and dependency checkers
+    - Create `src/core/monitoring/health.py` with `HealthChecker` base class
+    - Implement `PostgresHealthChecker` for database health
+    - Implement `RedisHealthChecker` for cache health
+    - Implement `HealthAggregator` for combining dependency statuses
+    - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.5_
+  - [x]* 2.2 Write property test for health check response format
+    - **Property 1: Health Check Response Format Consistency**
+    - **Validates: Requirements 1.1**
+  - [x]* 2.3 Write property test for dependency failure propagation
+    - **Property 2: Dependency Failure Propagation**
+    - **Validates: Requirements 1.3**
+  - [x]* 2.4 Write property test for consecutive failure state transition
+    - **Property 3: Consecutive Failure State Transition**
+    - **Validates: Requirements 1.4**
+  - [x]* 2.5 Write property test for health recovery state transition
+    - **Property 4: Health Recovery State Transition**
+    - **Validates: Requirements 1.5**
+  - [x] 2.6 Implement health check API endpoint
+    - Create `src/api/routes/monitoring.py` with `/health` endpoint
+    - Integrate with FastAPI application
+    - _Requirements: 1.1, 1.2, 1.3_
+
+- [x] 3. Checkpoint - Ensure all tests pass
+  - Ensure all tests pass, ask the user if questions arise.
+
+- [x] 4. Implement Metrics Module
+  - [x] 4.1 Implement metrics registry and metric types
+    - Create `src/core/monitoring/metrics.py` with `MetricsRegistry`
+    - Implement Counter, Gauge, Histogram, Summary wrapper classes
+    - Implement metric naming validation
+    - _Requirements: 8.2, 8.3, 8.4_
+  - [x]* 4.2 Write property test for metric type support
+    - **Property 14: Metric Type Support**
+    - **Validates: Requirements 8.2**
+  - [x]* 4.3 Write property test for metric naming validation
+    - **Property 15: Metric Naming Validation**
+    - **Validates: Requirements 8.3**
+  - [x]* 4.4 Write property test for label cardinality enforcement
+    - **Property 16: Label Cardinality Enforcement**
+    - **Validates: Requirements 8.4**
+  - [x] 4.5 Implement FastAPI metrics middleware
+    - Create `src/api/middleware/metrics.py` with Prometheus instrumentator
+    - Configure automatic HTTP metrics collection
+    - Expose `/metrics` endpoint
+    - _Requirements: 2.4, 8.1_
+  - [x]* 4.6 Write property test for HTTP metrics recording
+    - **Property 5: HTTP Metrics Recording**
+    - **Validates: Requirements 2.4**
+
+- [x] 5. Checkpoint - Ensure all tests pass
+  - Ensure all tests pass, ask the user if questions arise.
+
+- [x] 6. Implement Business Metrics
+  - [x] 6.1 Implement data pipeline metrics
+    - Create `src/core/monitoring/business_metrics.py`
+    - Define pipeline task metrics (status, duration, data volume)
+    - _Requirements: 3.1_
+  - [x]* 6.2 Write property test for pipeline task metrics
+    - **Property 6: Pipeline Task Metrics**
+    - **Validates: Requirements 3.1**
+  - [x] 6.3 Implement model service metrics
+    - Add inference latency histogram, throughput counter, error rate
+    - _Requirements: 3.2_
+  - [x]* 6.4 Write property test for inference metrics recording
+    - **Property 7: Inference Metrics Recording**
+    - **Validates: Requirements 3.2**
+  - [x] 6.5 Implement backtest metrics
+    - Add backtest duration, memory peak, queue depth metrics
+    - _Requirements: 3.3_
+  - [x]* 6.6 Write property test for backtest metrics recording
+    - **Property 8: Backtest Metrics Recording**
+    - **Validates: Requirements 3.3**
+  - [x] 6.7 Implement auth metrics
+    - Add login success/failure counter, token refresh counter
+    - _Requirements: 3.4_
+  - [x]* 6.8 Write property test for auth metrics recording
+    - **Property 9: Auth Metrics Recording**
+    - **Validates: Requirements 3.4**
+
+- [x] 7. Checkpoint - Ensure all tests pass
+  - Ensure all tests pass, ask the user if questions arise.
+
+- [x] 8. Implement Structured Logging Module
+  - [x] 8.1 Implement structured logger
+    - Create `src/core/monitoring/logging.py` with `StructuredLogger`
+    - Configure structlog with JSON processor
+    - Implement context binding for trace_id, request_id, user_id
+    - _Requirements: 7.1, 7.2_
+  - [x]* 8.2 Write property test for structured log format validity
+    - **Property 10: Structured Log Format Validity**
+    - **Validates: Requirements 7.1**
+  - [x]* 8.3 Write property test for request log context fields
+    - **Property 11: Request Log Context Fields**
+    - **Validates: Requirements 7.2**
+  - [x] 8.4 Implement log models for different event types
+    - Create `src/core/monitoring/log_models.py`
+    - Define `BaseLogEntry`, `RequestLogEntry`, `ErrorLogEntry`, `BusinessEventLog`
+    - _Requirements: 7.3, 7.4_
+  - [x]* 8.5 Write property test for business event log fields
+    - **Property 12: Business Event Log Fields**
+    - **Validates: Requirements 7.3**
+  - [x]* 8.6 Write property test for error log fields
+    - **Property 13: Error Log Fields**
+    - **Validates: Requirements 7.4**
+  - [x] 8.7 Implement logging middleware for FastAPI
+    - Create `src/api/middleware/logging.py`
+    - Auto-inject trace_id and request_id into logs
+    - _Requirements: 7.2_
+
+- [x] 9. Checkpoint - Ensure all tests pass
+  - Ensure all tests pass, ask the user if questions arise.
+
+- [x] 10. Configure Prometheus and Alertmanager
+  - [x] 10.1 Create Prometheus configuration
+    - Create `docker/prometheus/prometheus.yml` with scrape configs
+    - Configure 15-second scrape interval
+    - Configure 15-day data retention
+    - _Requirements: 2.2, 2.3_
+  - [x] 10.2 Create preset alert rules
+    - Create `docker/prometheus/alert_rules.yml`
+    - Add ServiceDown alert (health check failure > 30s)
+    - Add HighLatency alert (P99 > 100ms warning, > 500ms critical)
+    - Add HighErrorRate alert (5xx > 5%)
+    - Add DiskUsage alert (> 80% warning, > 90% critical)
+    - Add DataPipelineFailure alert (failure count > 0)
+    - _Requirements: 6.1, 6.2, 6.3, 6.4, 6.5_
+  - [x] 10.3 Create Alertmanager configuration
+    - Create `docker/alertmanager/alertmanager.yml`
+    - Configure alert grouping and deduplication
+    - Configure notification routes (email, webhook placeholders)
+    - _Requirements: 5.1, 5.2, 5.3, 5.4, 5.5_
+
+- [x] 11. Configure Grafana Dashboards
+  - [x] 11.1 Create system overview dashboard
+    - Create `docker/grafana/dashboards/system_overview.json`
+    - Add service health status panels
+    - Add resource usage panels (CPU, memory, disk)
+    - _Requirements: 4.1, 4.3_
+  - [x] 11.2 Create service detail dashboard
+    - Create `docker/grafana/dashboards/service_detail.json`
+    - Add request rate, latency, error rate panels
+    - Configure time range selector (up to 15 days)
+    - _Requirements: 4.2, 4.4_
+  - [x] 11.3 Create Grafana provisioning configuration
+    - Create `docker/grafana/provisioning/datasources/prometheus.yml`
+    - Create `docker/grafana/provisioning/dashboards/dashboards.yml`
+    - Configure auto-refresh (5s minimum)
+    - _Requirements: 4.5_
+
+- [x] 12. Create Docker Compose for Monitoring Stack
+  - [x] 12.1 Create monitoring docker-compose file
+    - Create `docker/docker-compose.monitoring.yml`
+    - Configure Prometheus, Grafana, Alertmanager services
+    - Configure network and volume mounts
+    - _Requirements: 2.1, 4.1_
+
+- [x] 13. Final Checkpoint - Ensure all tests pass
+  - Ensure all tests pass, ask the user if questions arise.
+
